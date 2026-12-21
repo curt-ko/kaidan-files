@@ -208,7 +208,7 @@ function table() {
       ${d.length > 1 ? `<span class="cnt num">${d.length}</span>` : ''}<b>${!ok ? E.PLACES[c] : drawing ? '拿這張' : '丟掉'}</b></button>`;
   };
   const five = f => [0, 1, 2, 3, 4].map(f).join('');
-  const msg = sending ? '送出中…' : !my ? (oppOn() ? `等${esc(S.opp)}出牌` : `${esc(S.opp)}離線了，回來會自動接上`) : drawing ? '再抽一張：牌庫，或亮起的棄置區' : picking ? '放進檔案，或丟到棄置區' : '輪到你，選一張手牌';
+  const msg = sending ? '送出中…' : !my ? (oppOn() ? `等${esc(S.opp)}出牌` : `${esc(S.opp)}離線了，回來會自動接上`) : drawing ? '再抽一張<span class="more">：牌庫，或亮起的棄置區</span>' : picking ? '放進檔案，或丟到棄置區' : '輪到你，選一張手牌';
   const live = p => E.sum(v.totals[p]) + (v.phase === 'play' ? E.scoreAll(v.exp[p]) : 0);
   app.innerHTML = `<div class="table ${my ? 'mine' : ''}">
     <div class="bar"><div class="who"><span class="dot ${oppOn() ? 'on' : ''}" role="img" aria-label="${oppOn() ? '對手在線上' : '對手離線'}"></span><span class="nm">${esc(S.opp || '對手')}</span><b class="num">${signed(live(1))}</b></div>
@@ -218,7 +218,7 @@ function table() {
     <aside class="log"><h2>調查紀錄</h2>${moves.length ? `<ol>${moves.map(m => `<li class="k${E.colorOf(m.card)}"><span class="sw">${E.valueOf(m.card) || '懸'}</span><span>${moveText(m)}</span></li>`).join('')}</ol>` : '<p>還沒有人出牌</p>'}
       <p class="keys"><span><kbd>1</kbd>–<kbd>8</kbd> 選左起第幾張</span> <span><kbd>↑</kbd> 放進檔案</span> <span><kbd>↓</kbd> 丟掉</span> <span><kbd>Enter</kbd> 抽牌庫</span> <span><kbd>Esc</kbd> 收回</span></p></aside>
     <div class="act"><p>${msg}<small class="${net?.online ? '' : 'lost'}">${net?.online ? moveText(v.last) : Icons.WifiOff + '網路中斷，正在重新連線…'}</small></p>
-      ${pend && !sending ? '<button class="undo" id="undo">${Icons.Undo}收回</button>' : ''}
+      ${pend && !sending ? `<button class="undo" id="undo">${Icons.Undo}收回</button>` : ''}
       <button class="deck ${drawing ? 'go' : ''} ${v.deck <= 8 ? 'low' : ''}" id="deck" ${drawing ? '' : 'disabled'} aria-label="牌庫剩 ${v.deck} 張">${Icons.Layers}牌庫 <span class="num">${v.deck}</span></button></div>
     <div class="hand">${sortHand(v.hand).filter(i => !pend || i !== pend.card).map(i => `<button class="card k${E.colorOf(i)} ${i === sel ? 'sel' : ''} ${i === fresh ? 'new' : ''}" data-card="${i}" aria-pressed="${i === sel}" aria-label="${cardName(i)}">${face(i)}</button>`).join('')}</div>
   </div>${v.phase === 'play' ? '' : result()}`;

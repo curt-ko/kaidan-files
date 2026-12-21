@@ -121,7 +121,7 @@ fieldset input{accent-color:var(--red);width:19px;height:19px;flex:none}
 @media(min-width:800px){.hand .card{margin-right:9px}}
 .hand .card.sel{transform:translateY(-12px);box-shadow:0 0 0 4px var(--lamp);z-index:1}
 .hand .card:active{transform:translateY(-6px)}
-@media(max-width:480px){.bar .rd{font-size:16px}.bar .rd i{display:none}}
+@media(max-width:480px){.act .more{display:none}.bar .rd{font-size:16px}.bar .rd i{display:none}}
 /* 牌太小時收起路線上的圖示：每一欄本來就只有一個地點 */
 @media(max-height:700px){.lane .card .i,.pile .card .i{display:none}}
 @media(max-height:520px){
