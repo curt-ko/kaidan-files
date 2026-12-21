@@ -11,6 +11,7 @@ const cleanName = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 12);
 // ---- 狀態 ----
 let S = null;      // 房間：{ role, code, id, name, opp, rounds, guest?, game? }
 let net = null, view = null, session = 0;
+let moves = [], movesKey = '';
 let sel = null, pend = null, sending = null, fresh = null, seenAt = 0, wasOn = false, notice = '';
 
 // ---- 牌面 ----
@@ -22,11 +23,13 @@ let toastT;
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600); }
 
 // ---- 首頁 ----
+// 電腦版右側的五張案件照片
+const wall = `<ul class="cases" aria-label="五個調查地點">${E.PLACES.map((p, c) => `<li class="k${c}">${scene(c)}<b>${p}</b></li>`).join('')}</ul>`;
 function home(code = '') {
   document.body.className = ''; document.title = '怪談檔案調查';
   const old = store.get('room');
   app.innerHTML = `<div class="lobby"><header class="glass">${Art.door}<h1>怪談檔案調查</h1><p>兩名調查員，五個不該去的地方</p></header>
-  <div class="desk"><section class="sheet">
+  <div class="desk">${wall}<section class="sheet">
     <label>調查員名字<input type="text" id="name" maxlength="12" autocomplete="nickname" value="${esc(store.get('name') || '')}" placeholder="調查員"></label>
     ${code ? `<h2>有人邀你進房 <span class="num">${code}</span></h2><button class="main" id="joinlink">${Icons.DoorOpen}加入調查</button><button class="link" id="nolink">改成自己開房</button>` : `
     <fieldset id="rounds"><label><input type="radio" name="r" id="r3" value="3" checked>三局定勝負</label><label><input type="radio" name="r" id="r1" value="1">只玩一局</label></fieldset>
@@ -115,6 +118,9 @@ function setView(v) {
   fresh = was && v.phase === 'play' && was.round === v.round && was.hand.length
     ? v.hand.find(c => !was.hand.includes(c)) ?? null : null;
   view = v; clearMove();
+  const key = S.code + '/' + v.round;
+  if (key !== movesKey || !v.last) { moves = []; movesKey = key; }
+  if (v.last && moves[0]?.v !== v.v) { moves.unshift({ v: v.v, ...v.last }); moves.length = Math.min(moves.length, 12); }
   if (v.phase === 'play' && v.myTurn && (!was || !was.myTurn)) navigator.vibrate?.(60);
 }
 function clearMove() { sel = null; pend = null; sending = null; }
@@ -147,7 +153,7 @@ function render() {
   if (view) return table();
   document.body.className = '';
   const link = location.origin + location.pathname + '#' + S.code, up = net?.online;
-  app.innerHTML = `<div class="lobby"><header class="glass">${Art.door}<h1>怪談檔案調查</h1></header><div class="desk"><section class="sheet">
+  app.innerHTML = `<div class="lobby"><header class="glass">${Art.door}<h1>怪談檔案調查</h1></header><div class="desk">${wall}<section class="sheet">
     ${S.role === 'host' ? `<h2>把房號或連結傳給對手</h2><div class="roomcode num">${S.code}</div><div class="qr"></div>
       <button class="main" id="share">${navigator.share ? Icons.Share + '分享邀請連結' : Icons.Copy + '複製邀請連結'}</button>` : `<h2>加入房間 <span class="num">${esc(S.code)}</span></h2>`}
     <p class="wait"><span class="dot ${up ? 'on' : ''}"></span>${notice || (!up ? '正在連線…' : S.role === 'host' ? '等對手進來，會自動開始' : '等開房的人回應…')}</p>
@@ -169,12 +175,13 @@ addEventListener('load', () => S && !view && render());
 const sortHand = h => h.slice().sort((a, b) => a - b);
 const signed = n => (n < 0 ? '−' + -n : String(n));
 
-function lastText() {
-  const l = view.last; if (!l) return '';
+function moveText(l) {
+  if (!l) return '';
   const who = l.mine ? '你' : esc(S.opp);
   return `${who}${l.to === 'play' ? '放了' : '丟了'}${cardName(l.card)}，${l.draw === 'deck' ? '抽牌庫' : '拿走' + cardName(l.got)}`;
 }
 function table() {
+  const at = document.activeElement?.closest?.('#app button'), focusKey = at && (at.id ? '#' + at.id : ['card', 'play', 'pile'].filter(k => at.dataset[k]).map(k => `[data-${k}="${at.dataset[k]}"]`)[0]);
   document.body.className = 'playing';
   const v = view, my = v.phase === 'play' && v.myTurn && !sending;
   document.title = (my ? '輪到你了 · ' : '') + '怪談檔案調查';
@@ -205,14 +212,17 @@ function table() {
   const live = p => E.sum(v.totals[p]) + (v.phase === 'play' ? E.scoreAll(v.exp[p]) : 0);
   app.innerHTML = `<div class="table ${my ? 'mine' : ''}">
     <div class="bar"><div class="who"><span class="dot ${oppOn() ? 'on' : ''}" role="img" aria-label="${oppOn() ? '對手在線上' : '對手離線'}"></span><span class="nm">${esc(S.opp || '對手')}</span><b class="num">${signed(live(1))}</b></div>
-      <div class="you">你<b class="num">${signed(live(0))}</b></div>${v.rounds > 1 ? `<span class="rd" aria-label="第 ${v.round} 局，共 ${v.rounds} 局"><i>第 </i>${v.round}/${v.rounds}<i> 局</i></span>` : ''}
-      <button id="help" aria-label="規則" title="規則">${Icons.BookOpen}</button><button id="exit" aria-label="離開房間" title="離開房間">${Icons.LogOut}</button></div>
+      <div class="you"><span class="nm">你</span><b class="num">${signed(live(0))}</b></div>${v.rounds > 1 ? `<span class="rd" aria-label="第 ${v.round} 局，共 ${v.rounds} 局"><i>第 </i>${v.round}/${v.rounds}<i> 局</i></span>` : ''}
+      <button id="help" aria-label="規則" title="規則">${Icons.BookOpen}<span class="lbl">規則</span></button><button id="exit" aria-label="離開房間" title="離開房間">${Icons.LogOut}<span class="lbl">離開</span></button></div>
     <div class="board">${five(c => lane(1, c))}${five(pile)}${five(c => lane(0, c))}</div>
-    <div class="act"><p>${msg}<small>${net?.online ? lastText() : Icons.WifiOff + '網路中斷，正在重新連線…'}</small></p>
+    <aside class="log"><h2>調查紀錄</h2>${moves.length ? `<ol>${moves.map(m => `<li class="k${E.colorOf(m.card)}"><span class="sw">${E.valueOf(m.card) || '懸'}</span><span>${moveText(m)}</span></li>`).join('')}</ol>` : '<p>還沒有人出牌</p>'}
+      <p class="keys"><span><kbd>1</kbd>–<kbd>8</kbd> 選左起第幾張</span> <span><kbd>↑</kbd> 放進檔案</span> <span><kbd>↓</kbd> 丟掉</span> <span><kbd>Enter</kbd> 抽牌庫</span> <span><kbd>Esc</kbd> 收回</span></p></aside>
+    <div class="act"><p>${msg}<small class="${net?.online ? '' : 'lost'}">${net?.online ? moveText(v.last) : Icons.WifiOff + '網路中斷，正在重新連線…'}</small></p>
       ${pend && !sending ? '<button class="undo" id="undo">${Icons.Undo}收回</button>' : ''}
       <button class="deck ${drawing ? 'go' : ''} ${v.deck <= 8 ? 'low' : ''}" id="deck" ${drawing ? '' : 'disabled'} aria-label="牌庫剩 ${v.deck} 張">${Icons.Layers}牌庫 <span class="num">${v.deck}</span></button></div>
     <div class="hand">${sortHand(v.hand).filter(i => !pend || i !== pend.card).map(i => `<button class="card k${E.colorOf(i)} ${i === sel ? 'sel' : ''} ${i === fresh ? 'new' : ''}" data-card="${i}" aria-pressed="${i === sel}" aria-label="${cardName(i)}">${face(i)}</button>`).join('')}</div>
   </div>${v.phase === 'play' ? '' : result()}`;
+  if (focusKey) app.querySelector(focusKey)?.focus({ preventScroll: true });
 }
 function result() {
   const v = view, [me, op] = v.totals.map(E.sum), done = v.phase === 'matchEnd', n = v.totals[0].length - 1;
@@ -246,6 +256,18 @@ app.addEventListener('click', e => {
     if (pend) return submit({ t: 'act', a: { ...pend, draw: +b.dataset.pile } });
     pend = { card: sel, to: 'discard' }; sel = null; return render();
   }
+});
+// 鍵盤操作：等同點按畫面上對應的位置
+addEventListener('keydown', e => {
+  if (!view || !S || e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return;
+  if (e.target.closest?.('input') || (e.target.closest?.('button') && (e.key === 'Enter' || e.key === ' '))) return;
+  const hit = s => { const el = app.querySelector(s); if (el && !el.disabled) { e.preventDefault(); el.click(); } };
+  if (view.phase !== 'play') { if (e.key === 'Enter') hit('#next'); return; }
+  if (/^[1-8]$/.test(e.key)) hit(`.hand .card:nth-child(${e.key})`);
+  else if (e.key === 'ArrowUp') hit('button.lane.go');
+  else if (e.key === 'ArrowDown' && !pend) hit('.pile.go');
+  else if (e.key === 'Enter') hit('#deck');
+  else if (e.key === 'Escape') hit(pend ? '#undo' : '.hand .sel');
 });
 $('#leave').addEventListener('close', e => { if (e.target.returnValue === 'yes') leave(); e.target.returnValue = ''; });
 

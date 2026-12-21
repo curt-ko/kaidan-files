@@ -27,6 +27,17 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 網站由 GitHub Pages 提供，推送到 `main` 後會自動更新。若要換地方放，必須是 https，瀏覽器才允許加密功能。
 
+## 電腦鍵盤操作
+
+| 按鍵 | 動作 |
+| --- | --- |
+| 1–8 | 選左起第幾張手牌 |
+| ↑ / ↓ | 放進檔案／丟掉 |
+| Enter | 抽牌庫；結算時開始下一局 |
+| Esc | 收回剛出的牌或取消選牌 |
+
+拿棄置區的牌請用滑鼠點。
+
 ## 檔案
 
 | 檔案 | 用途 |
@@ -62,3 +73,7 @@ npm run icons
 ## 圖示
 
 [Master Icons](https://icons.master.co)（MIT，授權見 `LICENSE-master-icons.txt`），設定為 20 px、soft 圓角、線寬 1.75。
+
+## 更新網站
+
+改了 `style.css` 或任何 `.js`，記得把 `index.html` 裡的 `?v=` 數字加 1，瀏覽器才會抓新檔。

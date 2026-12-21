@@ -33,17 +33,19 @@ function face(id) {
 }
 
 // 首頁：檔案室的霧面玻璃門。貼近玻璃的手清楚，站在後面的人模糊
-const hand = (x, y, r, s = 1) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><ellipse rx="13" ry="16"/><path d="M-10-8-19-34M-4-13-7-44M3-13 5-45M10-9 17-37M11 3 27-9" stroke-width="7"/><path d="M0 12 2 74" stroke-width="13"/></g>`;
-const door = `<svg class="door" viewBox="0 0 600 760" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
-  <defs><linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef1ea"/><stop offset=".55" stop-color="#b9c7c4"/><stop offset="1" stop-color="#6f8785"/></linearGradient>
-  <filter id="far" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="15"/></filter>
-  <filter id="mid" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter>
-  <filter id="near" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.500"/></filter></defs>
-  <rect width="600" height="760" fill="url(#glass)"/>
-  <g fill="#1c2a2c" filter="url(#far)" opacity=".75"><circle cx="118" cy="330" r="34"/><path d="M70 382q48-26 96 0l16 400H54z"/><circle cx="500" cy="352" r="32"/><path d="M452 402q48-26 98 0l14 380H440z"/></g>
-  <g fill="#0e1719" stroke="#0e1719" stroke-linecap="round" filter="url(#mid)"><ellipse cx="322" cy="262" rx="35" ry="46" transform="rotate(24 322 262)" stroke="none"/><path stroke="none" d="M288 296 254 342q-26 20-22 90l12 360h122l14-360q4-74-30-92l-36-20z"/><path fill="none" stroke-width="25" d="M246 360 176 480 198 590M368 362l62 106-6 74"/></g>
-  <g fill="#131d1f" stroke="#131d1f" stroke-linecap="round" filter="url(#near)" opacity=".9">${hand(196, 604, 176, 1.05)}${hand(424, 552, -172, 1.05)}${hand(58, 470, -14, .95)}${hand(548, 498, 12, .95)}${hand(470, 262, 8, .8)}</g>
-  <path d="M0 0h600v14H0zM0 0h14v760H0zM586 0h14v760h-14z" fill="#2a1d14"/><path d="M60 14 0 120V60L30 14zM250 14 14 420v-90L200 14z" fill="#fff" opacity=".16"/>
+const hand = (x, y, r, s = 1, arm = true) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})">${arm ? '<path d="M-9 10h20l3 96h-26z" fill="url(#arm)" stroke="none"/>' : ''}
+  <path stroke="none" d="M-15-10C-14-19 15-20 16-9L15 9C13 21-10 21-12 10z"/><path fill="none" d="M-11-11-17-38" stroke-width="8"/><path fill="none" d="M-3-14-6-49" stroke-width="8.5"/><path fill="none" d="M5-14 6-48" stroke-width="8.5"/><path fill="none" d="M12-11 18-39" stroke-width="7.5"/><path fill="none" d="M11 6Q22 0 30-13" stroke-width="8.5"/></g>`;
+const door = `<svg class="door" viewBox="0 0 900 560" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+  <defs><linearGradient id="arm" x1="0" y1="10" x2="0" y2="106" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#131d1f"/><stop offset="1" stop-color="#131d1f" stop-opacity="0"/></linearGradient>
+  <filter id="far" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>
+  <filter id="mid" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
+  <filter id="near" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.3"/></filter></defs>
+  <g fill="#1c2a2c" stroke="#1c2a2c" stroke-linecap="round" stroke-linejoin="round" filter="url(#far)">
+    <g opacity=".45" stroke="none"><ellipse cx="62" cy="172" rx="28" ry="35"/><path d="M50 200h24q4 20 36 32l8 368H4l8-368q34-12 38-32z"/><ellipse cx="842" cy="150" rx="29" ry="36"/><path d="M830 180h24q4 20 38 32l8 388H784l8-388q34-12 38-32z"/></g>
+    <g opacity=".78"><ellipse cx="240" cy="140" rx="31" ry="39" stroke="none"/><path stroke="none" d="M226 170h28q3 22 40 34 14 6 16 40l8 356H162l8-356q2-34 16-40 37-12 40-34z"/><path fill="none" stroke-width="27" d="M184 226 146 296 150 196"/>
+    <ellipse cx="664" cy="158" rx="30" ry="38" stroke="none"/><path stroke="none" d="M650 188h28q3 22 38 34 14 6 16 38l8 340H588l8-340q2-32 16-38 35-12 38-34z"/><path fill="none" stroke-width="27" d="M718 244 760 300 752 214"/></g></g>
+  <g fill="#0b1416" stroke="#0b1416" stroke-linecap="round" stroke-linejoin="round" filter="url(#mid)"><ellipse cx="468" cy="66" rx="36" ry="48" transform="rotate(19 468 66)" stroke="none"/><path stroke="none" d="M432 92 430 124Q426 142 386 154 350 166 346 212L356 390 350 600H550L544 390 554 212Q550 168 514 154 478 144 476 122L480 98z"/><path fill="none" stroke-width="29" d="M362 186Q318 262 306 350L304 420M538 186Q584 262 594 350L588 392"/></g>
+  <g fill="#131d1f" stroke="#131d1f" stroke-linecap="round" filter="url(#near)" opacity=".92">${hand(303, 440, 184, 1.08)}${hand(588, 412, 174, 1.08)}${hand(151, 168, -7)}${hand(751, 186, 8)}${hand(690, 424, 24, .95)}${hand(196, 470, -20, .95)}</g>
 </svg>`;
 
 window.Art = { ICON, scene, face, door };
