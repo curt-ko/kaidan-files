@@ -1,6 +1,6 @@
 /* 對比（文字／底色）：米白／墨綠 13:1，墨／檔案紙 13:1，牌面數字皆 ≥ 4.8:1 */
 :root{color-scheme:light;--night:#0f2529;--wall:#17343a;--lane:#1b3d43;--line:#3b646a;--text:#f7f1e3;--soft:#c3d1cd;
-  --paper:#f0dfb6;--paper2:#e0ca97;--ink:#1a1512;--red:#a81c26;--lamp:#ffd27a;
+  --paper:#f0dfb6;--paper2:#d6bb86;--sheet:linear-gradient(#f0dfb68c,#f0dfb68c),url(img/paper.webp) center/100% 100%,var(--paper);--ink:#1a1512;--red:#a81c26;--lamp:#ffd27a;
   --ch:clamp(64px,12dvh,112px);--cw:min(calc(var(--ch)*.76),calc((100vw - 40px)/5));--peek:26px}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -22,13 +22,13 @@ h1,h2{font-family:"Noto Serif TC","Songti TC",serif;font-weight:900}
 /* 首頁與等待室：霧面玻璃門與檔案夾 */
 .lobby{min-height:100dvh;display:grid;grid-template-rows:auto 1fr;background:var(--night)}
 .glass{position:relative;height:min(50dvh,430px);overflow:hidden;color:var(--ink);text-align:center;padding:max(26px,env(safe-area-inset-top)) 16px 0;border:10px solid #2a1d14;border-bottom:0;background:linear-gradient(115deg,#fff0 18%,#ffffff5c 18.2% 25%,#fff0 25.2% 31%,#ffffff40 31.2% 33%,#fff0 33.2%),linear-gradient(#eef1ea,#b9c7c4 60%,#7f9693)}
-.door{position:absolute;left:0;right:0;bottom:0;width:100%;height:calc(100% - 118px)}
-.glass>*:not(.door){position:relative}
+.hall{position:absolute;left:0;right:0;bottom:0;width:100%;height:calc(100% - 84px);object-fit:cover;object-position:50% 0;-webkit-mask:linear-gradient(#0000,#000 26%);mask:linear-gradient(#0000,#000 26%)}
+.glass>*:not(.hall){position:relative}
 .lobby h1{font-size:clamp(44px,13.4vw,84px);line-height:1.1;margin:0}
 .glass p{margin:4px 0 0;font-weight:700;font-size:17px}
 .desk{padding:0 16px max(28px,env(safe-area-inset-bottom));display:grid;justify-items:center;align-items:start}
-.sheet{position:relative;width:min(100%,440px);margin-top:-104px;background:var(--paper);color:var(--ink);border-radius:0 14px 14px 14px;padding:22px;display:grid;gap:16px;box-shadow:0 14px 30px #0009}
-.sheet::before{content:"";position:absolute;left:0;top:-15px;width:132px;height:16px;background:var(--paper);clip-path:polygon(0 0,86% 0,100% 100%,0 100%)}
+.sheet{position:relative;width:min(100%,440px);margin-top:-104px;background:var(--sheet);color:var(--ink);border-radius:0 14px 14px 14px;padding:22px;display:grid;gap:16px;box-shadow:0 14px 30px #0009}
+.sheet::before{content:"";position:absolute;left:0;top:-15px;width:132px;height:16px;background:#e4cb9a;clip-path:polygon(0 0,86% 0,100% 100%,0 100%)}
 .sheet h2{margin:0;font-size:24px;line-height:1.3}
 .sheet p{margin:0}
 label{display:grid;gap:4px;font-size:15px;font-weight:700}
@@ -50,7 +50,7 @@ fieldset input{accent-color:var(--red);width:19px;height:19px;flex:none}
 .wait .dot{animation:pulse 1.4s infinite alternate}
 @keyframes pulse{to{opacity:.35}}
 .link{background:none;text-decoration:underline;text-underline-offset:4px}
-.cases,.log,.lbl,.hall,.wide{display:none}
+.cases,.log,.lbl,.wide{display:none}
 @media(min-width:600px) and (max-height:520px){
   .lobby h1{font-size:min(84px,7.1vw);white-space:nowrap}
   .lobby{grid-template:1fr/1.15fr 1fr}
@@ -72,6 +72,11 @@ fieldset input{accent-color:var(--red);width:19px;height:19px;flex:none}
 .board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);gap:5px clamp(4px,1vw,14px)}
 .lane{position:relative;background:var(--lane);border-radius:8px;padding:5px 0 28px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;width:100%;height:100%;min-height:0;color:var(--text);filter:none!important}
 .lane.opp{padding:28px 0 5px;justify-content:flex-end;background:var(--wall)}
+/* 檔案區底下鋪同一地點的照片，壓暗到不影響數字 */
+.lane::before{content:"";position:absolute;inset:0;border-radius:inherit;background:center 48%/cover;opacity:.3;pointer-events:none;-webkit-mask:linear-gradient(#000 40%,#0003 88%);mask:linear-gradient(#000 40%,#0003 88%)}
+.lane.opp::before{-webkit-mask:linear-gradient(#0003 12%,#000 60%);mask:linear-gradient(#0003 12%,#000 60%)}
+.lane:nth-child(5n+1)::before{background-image:url(img/place0.webp)}.lane:nth-child(5n+2)::before{background-image:url(img/place1.webp)}.lane:nth-child(5n+3)::before{background-image:url(img/place2.webp)}.lane:nth-child(5n+4)::before{background-image:url(img/place3.webp)}.lane:nth-child(5n+5)::before{background-image:url(img/place4.webp)}
+@media(prefers-contrast:more){.lane::before{display:none}}
 .lane .pt{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:22px;line-height:22px}
 .lane.opp .pt{top:4px;bottom:auto}
 .pt.neg{color:#ffb7a3}.pt.none{color:var(--soft);opacity:.7}
@@ -97,7 +102,7 @@ fieldset input{accent-color:var(--red);width:19px;height:19px;flex:none}
 .pile:disabled,.lane:disabled{opacity:1}
 .pile b{font-size:14px;line-height:20px;white-space:nowrap}
 .void{width:var(--cw);height:var(--ch);border-radius:7px;box-shadow:inset 0 0 0 2px var(--c);position:relative;overflow:hidden}
-.scene{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);border-radius:5px}
+.scene{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);border-radius:5px;object-fit:cover}
 .cnt{position:absolute;right:calc(50% - var(--cw)/2 + 3px);bottom:29px;font-size:16px;background:#0a181b;color:#fff;border-radius:5px;padding:2px 6px}
 .go{box-shadow:0 0 0 3px var(--lamp);background:#5a5433}
 .go b,.tag{background:var(--lamp);color:var(--ink);border-radius:5px;padding:0 7px}
@@ -140,7 +145,7 @@ fieldset input{accent-color:var(--red);width:19px;height:19px;flex:none}
 }
 
 /* 對話框與結算 */
-dialog,.result{border:0;border-radius:4px 14px 14px 14px;background:var(--paper);color:var(--ink);padding:24px;width:min(calc(100vw - 24px),540px);max-height:calc(100dvh - 24px);overflow:auto}
+dialog,.result{border:0;border-radius:4px 14px 14px 14px;background:var(--sheet);color:var(--ink);padding:24px;width:min(calc(100vw - 24px),540px);max-height:calc(100dvh - 24px);overflow:auto}
 dialog::backdrop{background:#050f11d9}
 dialog h2{margin:0 0 8px;font-size:30px;line-height:1.2}dialog h3{margin:16px 0 2px;font-size:19px}dialog p,dialog ol,dialog ul{margin:4px 0}dialog ol,dialog ul{padding-left:1.4em}dialog form{margin-top:18px}
 .eg{background:var(--paper2);border-radius:8px;padding:10px 12px}
@@ -165,11 +170,11 @@ dialog h2{margin:0 0 8px;font-size:30px;line-height:1.2}dialog h3{margin:16px 0 
   .lobby{--w:min(1180px,100vw - 2*clamp(28px,5vw,96px));--pad:clamp(24px,3.2vw,48px);position:relative;isolation:isolate;overflow:hidden;
     grid-template:auto auto/calc(var(--w)*.52) calc(var(--w)*.48);place-content:center;padding-block:clamp(56px,13dvh,150px) clamp(24px,5dvh,60px);
     background:radial-gradient(120% 95% at 50% 38%,#0000 55%,#0f252999),linear-gradient(115deg,#fff0 14%,#ffffff57 14.2% 20%,#fff0 20.2% 24%,#ffffff3d 24.2% 25.5%,#fff0 25.7% 71%,#ffffff3d 71.2% 77%,#fff0 77.2%),linear-gradient(#e9ede6,#b4c3c0 55%,#6f8886)}
-  .glass,.desk{display:contents}.door{display:none}
-  .lobby .glass .hall{display:block;z-index:-1;position:absolute;inset:0;width:100%;height:100%}
+  .glass,.desk{display:contents}
+  .lobby .glass .hall{z-index:-1;inset:0;height:100%;-webkit-mask:none;mask:none}
   .lobby h1,.lobby p.wide,.glass p,.cases,.sheet{position:relative;z-index:1}
   /* 左頁 */
-  .lobby::before{content:"";grid-area:1/1/-1/2;background:linear-gradient(90deg,#0000 88%,#5a431c4d),#e7d3a2;border-radius:14px 0 0 14px;box-shadow:0 24px 60px #0a181bb3;z-index:0;position:relative;min-height:min(780px,80dvh,60vw)}
+  .lobby::before{content:"";grid-area:1/1/-1/2;background:linear-gradient(90deg,#0000 88%,#5a431c4d),var(--sheet);border-radius:14px 0 0 14px;box-shadow:0 24px 60px #0a181bb3;z-index:0;position:relative;min-height:min(780px,80dvh,60vw)}
   .lobby h1{grid-area:1/1;margin:calc(var(--pad)*.8) var(--pad) 0;font-size:min(126px,15dvh,8.6vw);line-height:1.08;text-align:left;color:var(--ink)}
   .lobby h1 span{display:block}
   .glass p{display:block!important;text-align:left;grid-area:1/1;justify-self:end;align-self:start;width:min-content;margin:calc(var(--pad)*.8) var(--pad) 0 0;padding-top:calc(min(126px,15dvh,8.6vw)*.27);font-size:clamp(16px,1.6vw,23px);line-height:1.5;color:var(--ink)}
@@ -177,7 +182,7 @@ dialog h2{margin:0 0 8px;font-size:30px;line-height:1.2}dialog h3{margin:16px 0 
   .cases{grid-area:2/1;align-self:end;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,.8vw,12px);margin:16px var(--pad) calc(var(--pad)*1.15);padding:0;list-style:none}
   .cases li{background:var(--text);color:var(--ink);padding:5px 5px 3px;text-align:center;box-shadow:0 5px 12px #3a2a1080;border-top:6px solid var(--c)}
   .cases li:nth-child(odd){transform:rotate(-2deg)}.cases li:nth-child(even){transform:rotate(1.6deg) translateY(5px)}
-  .cases .scene{position:static;display:block;width:100%;height:auto;aspect-ratio:3/3.7;border-radius:0}
+  .cases .scene{position:static;display:block;width:100%;height:auto;aspect-ratio:3/4.2;border-radius:0}
   .cases b{display:block;font-size:clamp(13px,1.05vw,16px);line-height:1.8;white-space:nowrap}
   /* 右頁 */
   .sheet{grid-area:1/2/-1/3;width:auto;margin:0;align-content:center;border-radius:0 14px 14px 0;padding:clamp(22px,3.6dvh,36px) var(--pad);box-shadow:inset 26px 0 26px -22px #5a431c66,0 24px 60px #0a181bb3}
@@ -239,8 +244,7 @@ dialog h2{margin:0 0 8px;font-size:30px;line-height:1.2}dialog h3{margin:16px 0 
 #fx{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
 #fx>.card,#fx>.ring{position:absolute;left:0;top:0;will-change:transform}
 #fx .fly{box-shadow:0 0 0 3px var(--lamp),0 14px 34px #000b}
-#fx .back{background:#5b1219;box-shadow:0 0 0 3px var(--text),0 10px 24px #000a}
-#fx .back .eye{bottom:21%}#fx .back .eye path{stroke:var(--text)}
+#fx .back{background:url(img/back.webp) center/cover,#7d1a22;box-shadow:0 0 0 3px var(--text),0 10px 24px #000a}
 #fx .ring{width:var(--cw);height:var(--ch);border-radius:9px;border:5px solid var(--lamp)}
 #fx p{position:absolute;transform:translateX(-50%);margin:0;background:var(--text);color:var(--ink);border-radius:999px;padding:6px 20px;font-weight:700;font-size:clamp(17px,1.7vw,24px);width:max-content;max-width:calc(100vw - 16px);text-align:center;box-shadow:0 6px 20px #000a}
 #fx p b{margin-left:.4em;color:var(--red)}

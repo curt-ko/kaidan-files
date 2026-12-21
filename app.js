@@ -27,7 +27,8 @@ function toast(t, sound = 'error') { Sound.play(sound); const el = $('#toast'); 
 // ---- 首頁 ----
 // 電腦版右側的五張案件照片
 const wall = `<ul class="cases" aria-label="五個調查地點">${E.PLACES.map((p, c) => `<li class="k${c}">${scene(c)}<b>${p}</b></li>`).join('')}</ul>`;
-const cover = `${Art.door}${Art.hall}<h1><span>怪談</span><span>檔案調查</span></h1>`;
+const cover = `${Art.hall}<h1><span>怪談</span><span>檔案調查</span></h1>`;
+new Image().src = 'img/back.webp'; // 先載入牌背，對手第一次抽牌時才不會空白
 const motto = '<span>兩名調查員，</span><span>五個不該去的地方</span>';
 function home(code = '') {
   document.body.className = ''; document.title = '怪談檔案調查';
@@ -180,7 +181,7 @@ function startFx() {
     if (f.draw === 'deck') {
       Sound.play('oppDraw');
       const [dx, dy] = mid($('#deck'));
-      fly(`<div class="card back">${Art.eye(1)}</div>`, [[dx, dy, 0.6, 0, 0, 'ease-out', 0], [dx, dy - ch * 0.4, 1, -4, 0.2, 'cubic-bezier(.4,0,.7,.6)'], [cx, up, 0.9, -14, 1, 'linear']], 460);
+      fly('<div class="card back"></div>', [[dx, dy, 0.6, 0, 0, 'ease-out', 0], [dx, dy - ch * 0.4, 1, -4, 0.2, 'cubic-bezier(.4,0,.7,.6)'], [cx, up, 0.9, -14, 1, 'linear']], 460);
       return at(400, finish);
     }
     Sound.play('oppTake');

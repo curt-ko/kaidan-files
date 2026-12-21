@@ -45,7 +45,8 @@ python3 -m http.server 8765 --bind 127.0.0.1
 | `index.html` / `style.css` | 頁面、規則說明與樣式 |
 | `engine.js` | 規則、計分、給各玩家看的內容 |
 | `net.js` | 房號配對、加密、中繼站連線 |
-| `art.js` | 地點插畫、眼睛、首頁玻璃門、牌面 |
+| `art.js` | 眼睛與牌面，以及背景、地點照片的位置 |
+| `img/` | 首頁背景、五個地點、牌背與檔案夾紙張。用 Gemini（Nano Banana 3）生成後裁切壓縮 |
 | `sound.js` | 所有音效，即時合成，沒有音檔 |
 | `icons.js` | 遊戲用到的圖示，由 `tools/build-icons.mjs` 產生 |
 | `app.js` | 畫面與對局流程 |
