@@ -386,7 +386,7 @@ function table() {
 function result() {
   const v = view, [me, op] = v.totals.map(E.sum), done = v.phase === 'matchEnd', n = v.totals[0].length - 1;
   const a = v.totals[0][n], b = v.totals[1][n], who = esc(S.opp);
-  const title = done ? (me === op ? '平手，兩份報告都存查' : me > op ? '結案，你贏了' : who + '先結案了') : a === b ? `第 ${v.round} 局平手` : `第 ${v.round} 局，${a > b ? '你' : who}領先 ${Math.abs(a - b)} 分`;
+  const title = done ? (me === op ? '平手，兩份報告都存查' : me > op ? '結案，你贏了' : `<span>${who}</span><span>先結案了</span>`) : a === b ? `第 ${v.round} 局平手` : `<span>第 ${v.round} 局，</span><span>${a > b ? '你' : who}領先 ${Math.abs(a - b)} 分</span>`;
   const row = (h, x, y, c = '') => `<tr class="${c}"><th scope="row">${h}</th><td>${x}</td><td>${y}</td></tr>`;
   const pts = (p, c) => v.exp[p][c].length ? signed(E.scoreRoute(v.exp[p][c])) : '–';
   return `<div class="veil"><section class="result" role="dialog" aria-label="計分"><h2>${title}</h2>

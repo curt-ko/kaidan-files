@@ -163,7 +163,10 @@ dialog h2{margin:0 0 8px;font-size:30px;line-height:1.2}dialog h3{margin:16px 0 
 .result h2{margin:0;font-size:clamp(25px,7.4vw,32px);text-wrap:balance;line-height:1.2;overflow-wrap:anywhere}
 .result table{width:100%;border-collapse:collapse;table-layout:fixed}
 .result th,.result td{padding:7px 4px;border-bottom:1px solid #b9a36e;text-align:right;overflow-wrap:anywhere}
-.result th:first-child{text-align:left;white-space:nowrap;width:46%}
+.result th:first-child{text-align:left;white-space:nowrap;width:41%}
+/* 名字不換行；太長才用刪節號 */
+.result thead th{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.result thead th:last-child{width:39%}
+.result h2 span{display:inline-block;max-width:100%}
 .result td{font:700 23px/1.2 "Barlow Condensed",sans-serif}
 .result tr.sum>*{border-bottom:0;border-top:3px solid var(--ink);font-weight:900}
 .result tr.sum td{font-size:32px}
