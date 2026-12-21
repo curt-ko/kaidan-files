@@ -43,7 +43,7 @@ function home(code = '') {
     <button class="main" id="create">${Icons.FolderPlus}開新房間</button>
     <form class="joinrow" id="join"><label>朋友給的房號<input type="text" id="code" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button>加入</button></form>
     ${old ? `<button id="resume">${Icons.FolderOpen}回到房間 ${esc(old.code)}</button>` : ''}`;
-  const withBot = () => `<fieldset class="levels"><legend>電腦強度</legend>${Bot.LEVELS.map((l, i) => `<label${i === 3 ? ' class="hell"' : ''}><input type="radio" name="l" value="${i}" ${i === lv ? 'checked' : ''}><span><b>${l.name}</b><small>${l.about}</small></span>${i === 3 ? Art.eye(10) : ''}</label>`).join('')}</fieldset>${roundPick}
+  const withBot = () => `<fieldset class="levels"><legend>電腦強度</legend>${Bot.LEVELS.map((l, i) => `<label${i === 3 ? ' class="hell"' : ''}><input type="radio" name="l" value="${i}" ${i === lv ? 'checked' : ''}><span><b>${l.name}</b><small>${l.about}</small></span>${i === 3 ? Art.eye(1) + Art.eye(10) : ''}</label>`).join('')}</fieldset>${roundPick}
     <button class="main" id="solo">${Icons.FolderPlus}開始調查</button>
     ${going ? `<button id="goon">${Icons.FolderOpen}繼續上次：${Bot.LEVELS[solo.level].name}，第 ${solo.game.round} 局</button>` : ''}`;
   app.innerHTML = `<div class="lobby"><header class="glass">${cover}<p>${motto}</p></header>

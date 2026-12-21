@@ -22,7 +22,60 @@ function face(id) {
 }
 
 // 首頁：霧面玻璃後面的一排人
-const hall = '<img class="hall" src="img/hall.webp" alt="" draggable="false">';
+const hall = '<img class="hall" src="img/hall.webp?v=2" alt="" draggable="false">';
+
+// 電腦版首頁兩側：手在不固定的時間、位置與角度貼上玻璃，停一下又退回霧裡
+{
+  const layer = document.createElement('div'); layer.className = 'hands'; layer.setAttribute('aria-hidden', 'true');
+  const wide = matchMedia('(min-width:860px) and (min-height:521px)'), calm = matchMedia('(prefers-reduced-motion:reduce)');
+  const R = (a, b) => a + Math.random() * (b - a), some = p => Math.random() < p;
+  let last = 0, alive = [], timer = 0;
+  function place() {
+    const W = innerWidth, H = innerHeight, side = (W - Math.min(1180, W - 2 * Math.min(96, Math.max(28, W * .05)))) / 2;
+    const left = some(.5), size = Math.min(190, Math.max(104, side * .95)) * R(.68, 1.2);
+    let x, y, turn;
+    if (some(.2)) { x = R(side + 60, W * .62); y = Math.min(150, Math.max(56, H * .13)) + size * R(-.1, .25); turn = R(-16, 16); }   // 從檔案夾上緣探出來
+    else if (some(.35)) { x = R(-.05, .3) * side; y = R(.12, .8) * H; turn = R(42, 82); if (!left) { x = W - x; turn = -turn; } }        // 從畫面外橫伸進來
+    else { x = R(.12, .78) * side; y = R(.1, .76) * H; turn = R(-30, 30); if (!left) x = W - x; }
+    return { x, y, turn, size };
+  }
+  function show(still) {
+    let p, n = 0;
+    do p = place(); while (alive.some(q => Math.hypot(q.x - p.x, q.y - p.y) < (q.size + p.size) * .62) && ++n < 12);
+    if (n >= 12) return;
+    const img = new Image(), deep = some(.28), near = deep ? R(3, 5) : R(.3, 1), full = deep ? R(.5, .7) : R(.85, 1);
+    let k; do k = 1 + Math.floor(Math.random() * 4); while (k === last); last = k;
+    img.src = `img/hand${k}.webp`; img.alt = ''; img.draggable = false;
+    img.style.cssText = `left:${p.x}px;top:${p.y}px;width:${p.size}px`;
+    const flip = some(.5) ? -1 : 1, at = (s, d) => `translate(-50%,-32%) rotate(${p.turn}deg) scale(${s * flip},${s}) translateY(${d}px)`;
+    layer.append(img); alive.push(p);
+    if (still) { Object.assign(img.style, { opacity: full, filter: `blur(${near}px)`, transform: at(1, 0) }); return; }
+    const come = R(350, 1300), stay = R(2800, 8000), go = R(900, 2200), all = come + stay + go;
+    img.animate([
+      { opacity: 0, filter: 'blur(14px)', transform: at(.9, 0), easing: 'cubic-bezier(.2,.8,.3,1)' },
+      { opacity: full, filter: `blur(${near}px)`, transform: at(1, 0), offset: come / all },
+      { opacity: full, filter: `blur(${near}px)`, transform: at(1, R(2, 14)), offset: (come + stay) / all, easing: 'ease-in' },
+      { opacity: 0, filter: 'blur(12px)', transform: at(.95, R(10, 26)) },
+    ], { duration: all, fill: 'both' }).onfinish = () => { img.remove(); alive = alive.filter(q => q !== p); };
+  }
+  function tick() {
+    clearTimeout(timer);
+    if (!layer.isConnected || !wide.matches || calm.matches) return;
+    if (!document.hidden && alive.length < 4) { show(); if (some(.22)) setTimeout(() => layer.isConnected && show(), R(120, 420)); }
+    timer = setTimeout(tick, some(.2) ? R(3500, 6500) : R(500, 2600));
+  }
+  function start() {
+    layer.replaceChildren(); alive = [];
+    if (!wide.matches || !layer.isConnected) return;
+    if (calm.matches) for (let i = 0; i < 4; i++) show(true); else tick();
+  }
+  // 首頁每次重畫都把同一層放回背景後面，手不會因為切換分頁而消失
+  new MutationObserver(() => {
+    const h = document.querySelector('.lobby .hall'); if (!h || h.nextSibling === layer) return;
+    const back = alive.length; h.after(layer); if (back) tick(); else start();
+  }).observe(document.querySelector('#app'), { childList: true });
+  wide.addEventListener('change', start); calm.addEventListener('change', start);
+}
 
 window.Art = { ICON, scene, face, hall, eye };
 }
