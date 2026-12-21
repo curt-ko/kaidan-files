@@ -12,7 +12,7 @@
 | 山林禁區 | 綠 | TreePine |
 | 舊戲院 | 紅 | FilmReel |
 
-- **異常指數**：數字牌 2–10，數字越大，牌上的眼睛張得越開。
+- **異常指數**：數字牌 1–10，數字越大，牌上的眼睛張得越開。
 - **懸賞協議**：加倍牌，每個地點 3 張，要在數字牌之前先放。
 
 **開始玩：<https://curt-ko.github.io/kaidan-files/>**
@@ -46,6 +46,7 @@ python3 -m http.server 8765 --bind 127.0.0.1
 | `engine.js` | 規則、計分、給各玩家看的內容 |
 | `net.js` | 房號配對、加密、中繼站連線 |
 | `art.js` | 地點插畫、眼睛、首頁玻璃門、牌面 |
+| `sound.js` | 輪到自己的提示音，即時合成，沒有音檔 |
 | `icons.js` | 遊戲用到的圖示，由 `tools/build-icons.mjs` 產生 |
 | `app.js` | 畫面與對局流程 |
 | `test/engine.test.js` | 規則測試 |

@@ -9,17 +9,19 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f2529'/%3E%3Cpath d='M3 16Q16 1 29 16 16 31 3 16z' fill='%23f7f1e3'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23c3202c'/%3E%3Ccircle cx='16' cy='16' r='2.6' fill='%23140b0b'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Noto+Sans+TC:wght@400;700;900&family=Noto+Serif+TC:wght@900&display=swap">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <main id="app"></main>
+<div id="frame" aria-hidden="true"></div>
+<div id="turn" role="status"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <dialog id="rules" aria-labelledby="rules-h">
   <h2 id="rules-h" tabindex="-1" autofocus>調查手冊</h2>
   <p>你和對手是兩名調查員，搶著追查五個怪談地點。每開一份檔案要先付 20 分成本，追得夠深才會賺回來。</p>
   <h3>牌</h3>
-  <p>每個地點有<b>異常指數</b> 2 到 10 各一張，數字越大，牌上的眼睛張得越開。另外各有 3 張<b>懸賞協議</b>，用來加倍。全部 60 張，每人手上固定 8 張。</p>
+  <p>每個地點有<b>異常指數</b> 1 到 10 各一張，數字越大，牌上的眼睛張得越開。另外各有 3 張<b>懸賞協議</b>，用來加倍。全部 65 張，每人手上固定 8 張。</p>
   <h3>輪到你時</h3>
   <ol>
     <li><b>出一張牌。</b>放進自己的檔案，或丟到那個地點的棄置區。</li>
@@ -43,11 +45,12 @@
   <form method="dialog" class="row"><button value="no">繼續調查</button><button value="yes" class="main">離開</button></form>
 </dialog>
 
-<script src="engine.js?v=4"></script>
-<script src="net.js?v=4"></script>
-<script src="icons.js?v=4"></script>
-<script src="art.js?v=4"></script>
+<script src="engine.js?v=5"></script>
+<script src="net.js?v=5"></script>
+<script src="icons.js?v=5"></script>
+<script src="art.js?v=5"></script>
+<script src="sound.js?v=5"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

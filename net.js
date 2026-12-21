@@ -18,10 +18,10 @@
   async function derive(code) {
     const base = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveBits']);
     const bits = new Uint8Array(await crypto.subtle.deriveBits(
-      { name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('kaidan-files-v2'), iterations: 200000 }, base, 384));
+      { name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('kaidan-files-v3'), iterations: 200000 }, base, 384));
     return {
       key: await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']),
-      topic: 'kaidan-files/v2/' + hex(bits.slice(32)),
+      topic: 'kaidan-files/v3/' + hex(bits.slice(32)),
     };
   }
 

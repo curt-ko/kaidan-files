@@ -27,7 +27,7 @@ function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add
 const wall = `<ul class="cases" aria-label="五個調查地點">${E.PLACES.map((p, c) => `<li class="k${c}">${scene(c)}<b>${p}</b></li>`).join('')}</ul>`;
 function home(code = '') {
   document.body.className = ''; document.title = '怪談檔案調查';
-  const old = store.get('room');
+  const old = store.get('room3');
   app.innerHTML = `<div class="lobby"><header class="glass">${Art.door}<h1>怪談檔案調查</h1><p>兩名調查員，五個不該去的地方</p></header>
   <div class="desk">${wall}<section class="sheet">
     <label>調查員名字<input type="text" id="name" maxlength="12" autocomplete="nickname" value="${esc(store.get('name') || '')}" placeholder="調查員"></label>
@@ -53,7 +53,7 @@ function home(code = '') {
   };
 }
 function joinRoom(code, name) {
-  const old = store.get('room');
+  const old = store.get('room3');
   enter(old && old.code === code ? { ...old, name } : { role: 'guest', code, id: Net.newId(), name });
 }
 
@@ -70,8 +70,8 @@ async function enter(room) {
   if (mine !== session) return n.stop();
   net = n; greet();
 }
-function leave() { session++; net?.stop(); net = null; S = null; view = null; history.replaceState(null, '', location.pathname + location.search); home(); }
-const save = () => S && store.set('room', S);
+function leave() { hideTurn(); session++; net?.stop(); net = null; S = null; view = null; history.replaceState(null, '', location.pathname + location.search); home(); }
+const save = () => S && store.set('room3', S);
 const oppOn = () => Date.now() - seenAt < 13000;
 
 function greet() {
@@ -121,8 +121,19 @@ function setView(v) {
   const key = S.code + '/' + v.round;
   if (key !== movesKey || !v.last) { moves = []; movesKey = key; }
   if (v.last && moves[0]?.v !== v.v) { moves.unshift({ v: v.v, ...v.last }); moves.length = Math.min(moves.length, 12); }
-  if (v.phase === 'play' && v.myTurn && (!was || !was.myTurn)) navigator.vibrate?.(60);
+  if (v.phase === 'play' && v.myTurn && (!was || !was.myTurn || was.phase !== 'play')) myTurnStarts();
 }
+// 輪到自己：聲音、震動，加上畫面中央的眼睛
+let turnT;
+function myTurnStarts() {
+  Sound.play();
+  navigator.vibrate?.([60, 90, 60]);
+  const el = $('#turn');
+  el.innerHTML = `<div>${Art.eye(10)}<b>輪到你了</b></div>`;
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  clearTimeout(turnT); turnT = setTimeout(hideTurn, 1700);
+}
+function hideTurn() { clearTimeout(turnT); $('#turn').classList.remove('on'); $('#turn').textContent = ''; }
 function clearMove() { sel = null; pend = null; sending = null; }
 
 function submit(msg) {
@@ -182,8 +193,8 @@ function moveText(l) {
 }
 function table() {
   const at = document.activeElement?.closest?.('#app button'), focusKey = at && (at.id ? '#' + at.id : ['card', 'play', 'pile'].filter(k => at.dataset[k]).map(k => `[data-${k}="${at.dataset[k]}"]`)[0]);
-  document.body.className = 'playing';
   const v = view, my = v.phase === 'play' && v.myTurn && !sending;
+  document.body.className = 'playing' + (my ? ' myturn' : '');
   document.title = (my ? '輪到你了 · ' : '') + '怪談檔案調查';
   const picking = my && sel !== null && !pend, drawing = my && pend;
   const sc = picking ? E.colorOf(sel) : -1;
@@ -213,7 +224,7 @@ function table() {
   app.innerHTML = `<div class="table ${my ? 'mine' : ''}">
     <div class="bar"><div class="who"><span class="dot ${oppOn() ? 'on' : ''}" role="img" aria-label="${oppOn() ? '對手在線上' : '對手離線'}"></span><span class="nm">${esc(S.opp || '對手')}</span><b class="num">${signed(live(1))}</b></div>
       <div class="you"><span class="nm">你</span><b class="num">${signed(live(0))}</b></div>${v.rounds > 1 ? `<span class="rd" aria-label="第 ${v.round} 局，共 ${v.rounds} 局"><i>第 </i>${v.round}/${v.rounds}<i> 局</i></span>` : ''}
-      <button id="help" aria-label="規則" title="規則">${Icons.BookOpen}<span class="lbl">規則</span></button><button id="exit" aria-label="離開房間" title="離開房間">${Icons.LogOut}<span class="lbl">離開</span></button></div>
+      <button id="sound" aria-label="提示音" aria-pressed="${Sound.on}" title="${Sound.on ? '關閉提示音' : '開啟提示音'}">${Sound.on ? Icons.Volume : Icons.VolumeOff}<span class="lbl">${Sound.on ? '聲音開' : '聲音關'}</span></button><button id="help" aria-label="規則" title="規則">${Icons.BookOpen}<span class="lbl">規則</span></button><button id="exit" aria-label="離開房間" title="離開房間">${Icons.LogOut}<span class="lbl">離開</span></button></div>
     <div class="board">${five(c => lane(1, c))}${five(pile)}${five(c => lane(0, c))}</div>
     <aside class="log"><h2>調查紀錄</h2>${moves.length ? `<ol>${moves.map(m => `<li class="k${E.colorOf(m.card)}"><span class="sw">${E.valueOf(m.card) || '懸'}</span><span>${moveText(m)}</span></li>`).join('')}</ol>` : '<p>還沒有人出牌</p>'}
       <p class="keys"><span><kbd>1</kbd>–<kbd>8</kbd> 選左起第幾張</span> <span><kbd>↑</kbd> 放進檔案</span> <span><kbd>↓</kbd> 丟掉</span> <span><kbd>Enter</kbd> 抽牌庫</span> <span><kbd>Esc</kbd> 收回</span></p></aside>
@@ -242,6 +253,7 @@ app.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   const my = view.phase === 'play' && view.myTurn && !sending;
   if (b.id === 'help') return $('#rules').showModal();
+  if (b.id === 'sound') { toast(Sound.toggle() ? '提示音已開啟' : '提示音已關閉'); return render(); }
   if (b.id === 'exit' || b.id === 'exit2') return $('#leave').showModal();
   if (b.id === 'next') return submit({ t: 'next' });
   if (b.id === 'undo') { sel = pend.card; pend = null; return render(); }
@@ -249,7 +261,7 @@ app.addEventListener('click', e => {
   if (b.dataset.card) {
     if (!my) return toast(sending ? '上一步還在送出' : '還沒輪到你');
     if (pend) return toast('先抽一張牌，或按「收回」');
-    const id = +b.dataset.card; sel = sel === id ? null : id; fresh = null; return render();
+    hideTurn(); const id = +b.dataset.card; sel = sel === id ? null : id; fresh = null; return render();
   }
   if (b.dataset.play) { pend = { card: sel, to: 'play' }; sel = null; return render(); }
   if (b.dataset.pile) {
@@ -273,7 +285,7 @@ $('#leave').addEventListener('close', e => { if (e.target.returnValue === 'yes')
 
 // ---- 開始：網址帶房號就直接加入；重新整理會自動回到原本的房間 ----
 function boot() {
-  const code = Net.cleanCode(location.hash.slice(1)), old = store.get('room');
+  const code = Net.cleanCode(location.hash.slice(1)), old = store.get('room3');
   if (code.length === 6 && old && old.code === code) enter(old);
   else home(code.length === 6 ? code : '');
 }

@@ -6,10 +6,10 @@
   const PLACES = ['地下鐵', '廢棄醫院', '深夜廣播', '山林禁區', '舊戲院'];
   const HAND = 8, COST = 20, BONUS_AT = 8, BONUS = 20;
 
-  // 牌編號 0–59：每個地點 12 張，前 3 張是懸賞協議（數值 0），其餘是異常指數 2–10
-  const colorOf = id => Math.floor(id / 12);
-  const valueOf = id => (id % 12 < 3 ? 0 : id % 12 - 1);
-  const isCard = id => Number.isInteger(id) && id >= 0 && id < 60;
+  // 牌編號 0–64：每個地點 13 張，前 3 張是懸賞協議（數值 0），其餘是異常指數 1–10
+  const colorOf = id => Math.floor(id / 13);
+  const valueOf = id => (id % 13 < 3 ? 0 : id % 13 - 2);
+  const isCard = id => Number.isInteger(id) && id >= 0 && id < 65;
 
   function randomInt(n) {
     const c = globalThis.crypto, limit = Math.floor(2 ** 32 / n) * n, buf = new Uint32Array(1);
@@ -17,8 +17,8 @@
     return buf[0] % n;
   }
   function shuffled(rand = randomInt) {
-    const d = Array.from({ length: 60 }, (_, i) => i);
-    for (let i = 59; i > 0; i--) { const j = rand(i + 1); [d[i], d[j]] = [d[j], d[i]]; }
+    const d = Array.from({ length: 65 }, (_, i) => i);
+    for (let i = 64; i > 0; i--) { const j = rand(i + 1); [d[i], d[j]] = [d[j], d[i]]; }
     return d;
   }
 

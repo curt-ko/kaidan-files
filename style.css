@@ -68,7 +68,7 @@ fieldset input{accent-color:var(--red);width:19px;height:19px;flex:none}
 .bar .rd i{font-style:normal}
 .bar .rd{font-size:14px;color:var(--soft);white-space:nowrap;flex:none}
 .bar button{flex:none;width:44px;min-height:44px;padding:0;background:var(--wall);color:var(--text)}
-.bar #help{margin-left:auto}
+.bar #sound{margin-left:auto}
 .board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);gap:5px clamp(4px,1vw,14px)}
 .lane{position:relative;background:var(--lane);border-radius:8px;padding:5px 0 28px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;width:100%;height:100%;min-height:0;color:var(--text);filter:none!important}
 .lane.opp{padding:28px 0 5px;justify-content:flex-end;background:var(--wall)}
@@ -188,14 +188,14 @@ dialog h2{margin:0 0 8px;font-size:30px;line-height:1.2}dialog h3{margin:16px 0 
   .card .n{font-size:34px;line-height:31px;left:8px}.card .n.g{font-size:19px;left:8px}.card .i{right:7px;top:7px}
   .pile b{font-size:17px;line-height:26px}.pile .cnt{bottom:36px;font-size:19px}
   .tag{font-size:17px;line-height:30px;bottom:44px;padding:0 12px}
-  .bar{grid-area:bar;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch}
+  .bar{grid-area:bar;display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:10px;align-items:stretch}
   .bar .who,.bar .you{grid-column:1/-1;margin:0;background:var(--wall);border-radius:12px;padding:8px 16px;min-height:64px;font-size:19px}
   .bar .you{background:var(--lane);order:1}.bar .rd{order:2;grid-column:1/-1;font-size:16px;text-align:center}.bar button{order:3}
   .bar .nm{flex:1}.bar .you .nm::before{content:"";display:inline-block;width:19px}
   .bar b{font-size:44px}
   .mine .you{box-shadow:inset 0 0 0 3px var(--lamp)}
-  .bar button{width:auto;min-height:44px}.lbl{display:inline}
-  .bar #help{margin:0}
+  .bar button{width:auto;min-height:44px;gap:6px;font-size:16px;white-space:nowrap}.lbl{display:inline}
+  .bar #sound{margin:0}
   .log{grid-area:log;display:flex;flex-direction:column;overflow:hidden;background:var(--wall);border-radius:12px;padding:14px 16px}
   .log h2{font:700 17px/1.4 "Noto Sans TC","PingFang TC",sans-serif;margin:0 0 6px}
   .log>p{margin:0;color:var(--soft);font-size:15px}
@@ -223,3 +223,25 @@ dialog h2{margin:0 0 8px;font-size:30px;line-height:1.2}dialog h3{margin:16px 0 
   .sheet button,.sheet input[type=text]{min-height:58px;font-size:19px}.sheet #code{font-size:30px}.roomcode{font-size:88px}.qr{width:220px;height:220px}
   .cases{width:min(100%,720px)}.cases b{font-size:16px;line-height:30px}
 }
+
+/* ---- 輪到自己的效果 ---- */
+#frame{position:fixed;inset:0;z-index:4;pointer-events:none;border:5px solid var(--lamp);box-shadow:inset 0 0 44px 6px #ffd27a8c;opacity:0;transition:opacity .25s ease-out}
+.myturn #frame{opacity:1;animation:lamp 1.6s ease-in-out infinite alternate}
+@keyframes lamp{from{opacity:1}to{opacity:.72}}
+.lane,.hand .card,.bar .you{transition:background-color .25s ease-out,filter .25s ease-out,transform .14s ease-out}
+.mine .lane:not(.opp):not(.go){background:#3b4a35}
+.mine .act p{color:var(--lamp)}
+.table:not(.mine) .hand .card{filter:brightness(.62)}
+.table:not(.mine) .lane:not(.opp){background:var(--wall)}
+.mine .you{color:var(--lamp)}
+#turn{position:fixed;inset:0;z-index:6;display:none;place-items:center;pointer-events:none}
+#turn.on{display:grid;animation:veil 1.7s ease-out both}
+#turn div{display:grid;justify-items:center;gap:2px;padding:18px 44px 20px;background:var(--night);border-radius:18px;box-shadow:0 0 0 4px var(--lamp),0 0 70px 14px #ffd27a99}
+#turn .eye{position:static;width:clamp(150px,22vw,230px);height:auto;animation:wake .55s cubic-bezier(.2,.9,.3,1.15) both}
+#turn b{font:900 clamp(34px,6vw,56px)/1.2 "Noto Serif TC","Songti TC",serif;color:var(--lamp)}
+@keyframes wake{0%,25%{transform:scaleY(.04)}100%{transform:none}}
+@keyframes veil{0%{opacity:0}9%,72%{opacity:1}100%{opacity:0}}
+@media(max-width:900px){#frame{border-width:4px;box-shadow:inset 0 0 20px 1px #ffd27a80}}
+@media(max-width:480px){.bar{gap:5px}.bar button{width:42px}.bar b{font-size:25px}.bar .you{margin-left:3px;gap:5px}}
+@media(max-height:520px){#turn div{padding:8px 34px 10px}#turn .eye{width:120px}}
+@media(prefers-reduced-motion:reduce){.myturn #frame{opacity:1}#turn.on{opacity:1}}
