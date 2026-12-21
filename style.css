@@ -199,7 +199,8 @@ dialog h2{margin:0 0 8px;font-size:30px;line-height:1.2}dialog h3{margin:16px 0 
   .sheet::before{left:auto;right:34px;top:-21px;width:190px;height:22px;clip-path:polygon(12% 0,88% 0,100% 100%,0 100%)}
 }
 @media(min-width:860px) and (min-height:600px){.cases{display:grid}}
-@media(min-width:860px) and (min-height:521px) and (max-height:620px){.tabs button{min-height:36px}.levels{grid-template-columns:repeat(3,1fr)}.levels small{display:none}.lobby{padding-block:38px 14px}.sheet{gap:12px;padding-block:18px}}
+@media(min-width:860px) and (min-height:521px) and (max-height:730px){.levels{grid-template-columns:repeat(4,1fr)}.levels label{padding-inline:8px;gap:6px}.levels small{display:none}}
+@media(min-width:860px) and (min-height:521px) and (max-height:620px){.tabs button{min-height:36px}.lobby{padding-block:38px 14px}.sheet{gap:12px;padding-block:18px}}
 @media(min-width:1600px) and (min-height:860px){
   .lobby{--w:min(1400px,84vw);--pad:58px}.lobby h1{font-size:min(152px,15dvh)}.glass p{font-size:27px;padding-top:calc(min(152px,15dvh)*.27)}
   .sheet{gap:20px;font-size:19px}.sheet h2{font-size:28px}.sheet label{font-size:17px}.sheet fieldset label{font-size:19px;min-height:56px}

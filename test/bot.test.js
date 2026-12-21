@@ -19,7 +19,12 @@ test('簡單與普通：每一步都合法，而且普通明顯比較強', () =>
   assert.ok(win / 600 > 0.7, '普通對簡單勝率 ' + win / 600);
 });
 test('困難：每一步都合法', () => { for (let g = 0; g < 8; g++) round([2, 1], { rounds: 25 }); });
+test('地獄：每一步都合法，而且穩贏簡單', () => {
+  let win = 0;
+  for (let g = 0; g < 16; g++) { const [a, b] = round([3, 0], { rounds: 75 }); win += a > b; }
+  assert.ok(win >= 12, '地獄對簡單 16 局贏 ' + win);
+});
 test('think 分段計算也會回傳合法動作', async () => {
   const s = E.newMatch(1);
-  for (let k = 0; k < 6; k++) assert.equal(E.act(s, s.turn, await B.think(E.view(s, s.turn), k % 3, [], 60)), null);
+  for (let k = 0; k < 6; k++) assert.equal(E.act(s, s.turn, await B.think(E.view(s, s.turn), k % 4, [], 60)), null);
 });
