@@ -1,0 +1,260 @@
+// 畫面與對局流程。開房的裝置是「主持端」，保有完整牌局；加入的裝置只收到自己看得到的部分。
+{
+const E = Engine, $ = s => document.querySelector(s), app = $('#app');
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem('kaidan.' + k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem('kaidan.' + k, JSON.stringify(v)); } catch {} },
+};
+const cleanName = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 12);
+
+// ---- 狀態 ----
+let S = null;      // 房間：{ role, code, id, name, opp, rounds, guest?, game? }
+let net = null, view = null, session = 0;
+let sel = null, pend = null, sending = null, fresh = null, seenAt = 0, wasOn = false, notice = '';
+
+// ---- 牌面 ----
+const { face, scene } = Art;
+const cardName = id => E.PLACES[E.colorOf(id)] + ' ' + (E.valueOf(id) || '懸賞協議');
+const card = (id, cls = '') => `<div class="card k${E.colorOf(id)} ${cls}">${face(id)}</div>`;
+
+let toastT;
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600); }
+
+// ---- 首頁 ----
+function home(code = '') {
+  document.body.className = ''; document.title = '怪談檔案調查';
+  const old = store.get('room');
+  app.innerHTML = `<div class="lobby"><header class="glass">${Art.door}<h1>怪談檔案調查</h1><p>兩名調查員，五個不該去的地方</p></header>
+  <div class="desk"><section class="sheet">
+    <label>調查員名字<input type="text" id="name" maxlength="12" autocomplete="nickname" value="${esc(store.get('name') || '')}" placeholder="調查員"></label>
+    ${code ? `<h2>有人邀你進房 <span class="num">${code}</span></h2><button class="main" id="joinlink">${Icons.DoorOpen}加入調查</button><button class="link" id="nolink">改成自己開房</button>` : `
+    <fieldset id="rounds"><label><input type="radio" name="r" id="r3" value="3" checked>三局定勝負</label><label><input type="radio" name="r" id="r1" value="1">只玩一局</label></fieldset>
+    <button class="main" id="create">${Icons.FolderPlus}開新房間</button>
+    <form class="joinrow" id="join"><label>朋友給的房號<input type="text" id="code" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button>加入</button></form>
+    ${old ? `<button id="resume">${Icons.FolderOpen}回到房間 ${esc(old.code)}</button>` : ''}`}
+    <button class="link" id="help">${Icons.BookOpen}怎麼玩</button>
+  </section></div></div>`;
+  const name = () => { const n = cleanName($('#name').value) || '調查員'; store.set('name', n); return n; };
+  const on = (id, f) => { const el = $(id); if (el) el.onclick = f; };
+  on('#create', () => enter({ role: 'host', code: Net.newCode(), id: Net.newId(), name: name(), rounds: +$('input[name=r]:checked').value }));
+  on('#joinlink', () => joinRoom(code, name()));
+  on('#nolink', () => { history.replaceState(null, '', location.pathname + location.search); home(); });
+  on('#resume', () => { old.name = name(); enter(old); });
+  on('#help', () => $('#rules').showModal());
+  if ($('#join')) $('#join').onsubmit = e => {
+    e.preventDefault();
+    const c = Net.cleanCode($('#code').value);
+    if (c.length !== 6) return toast('房號是 6 個英文或數字');
+    joinRoom(c, name());
+  };
+}
+function joinRoom(code, name) {
+  const old = store.get('room');
+  enter(old && old.code === code ? { ...old, name } : { role: 'guest', code, id: Net.newId(), name });
+}
+
+// ---- 進房與連線 ----
+async function enter(room) {
+  if (!globalThis.crypto?.subtle) return toast('請用 https 網址開啟，瀏覽器才允許加密連線');
+  const mine = ++session;
+  S = room; view = null; seenAt = 0; notice = ''; wasOn = false; clearMove();
+  save(); history.replaceState(null, '', '#' + S.code);
+  if (S.role === 'host' && S.game) view = E.view(S.game, 0);
+  render();
+  net?.stop(); net = null;
+  const n = await Net.join(S.code, S.id, m => mine === session && receive(m), () => mine === session && (greet(), render()));
+  if (mine !== session) return n.stop();
+  net = n; greet();
+}
+function leave() { session++; net?.stop(); net = null; S = null; view = null; history.replaceState(null, '', location.pathname + location.search); home(); }
+const save = () => S && store.set('room', S);
+const oppOn = () => Date.now() - seenAt < 13000;
+
+function greet() {
+  if (!net || !S) return;
+  if (S.role === 'guest') net.send({ t: 'hello', name: S.name, v: view ? view.v : 0 });
+  else if (S.guest) net.send({ t: 'here', to: S.guest, name: S.name, v: S.game.v });
+}
+const pushState = () => net?.send({ t: 'state', to: S.guest, name: S.name, view: E.view(S.game, 1) });
+
+function receive(m) {
+  if (S.role === 'host') {
+    if (typeof m.from !== 'string') return;
+    if (!S.guest && m.t === 'hello') {
+      S.guest = m.from; S.game = E.newMatch(S.rounds);
+      setView(E.view(S.game, 0));
+    }
+    if (m.from !== S.guest) { if (m.t === 'hello') net.send({ t: 'full', to: m.from }); return; }
+    seenAt = Date.now();
+    if (m.name) S.opp = cleanName(m.name) || '調查員';
+    if (m.t === 'hello') { if (m.v !== S.game.v) pushState(); else greet(); }
+    if (m.t === 'act') {
+      const err = m.v === S.game.v ? E.act(S.game, 1, m.a) : null;
+      if (err) net.send({ t: 'reject', to: S.guest, v: m.v, why: err }); else hostChanged();
+    }
+    if (m.t === 'next') { if (m.v === S.game.v) E.next(S.game); hostChanged(); }
+    save(); render();
+  } else {
+    if (m.t === 'full') { notice = '這個房間已經有兩個人了'; return render(); }
+    if (m.t === 'reject') { if (sending && sending.v === m.v) { clearMove(); toast(String(m.why)); render(); } return; }
+    if (m.t !== 'state' && m.t !== 'here') return;
+    seenAt = Date.now(); notice = '';
+    S.opp = cleanName(m.name) || '調查員'; save();
+    if (m.t === 'state' && m.view && (!view || m.view.v > view.v)) setView(m.view);
+    else if (m.t === 'here' && (!view || m.v > view.v)) greet();
+    render();
+  }
+}
+function hostChanged() {
+  if (!view || S.game.v > view.v) setView(E.view(S.game, 0));
+  save(); pushState();
+}
+function setView(v) {
+  const was = view;
+  fresh = was && v.phase === 'play' && was.round === v.round && was.hand.length
+    ? v.hand.find(c => !was.hand.includes(c)) ?? null : null;
+  view = v; clearMove();
+  if (v.phase === 'play' && v.myTurn && (!was || !was.myTurn)) navigator.vibrate?.(60);
+}
+function clearMove() { sel = null; pend = null; sending = null; }
+
+function submit(msg) {
+  if (S.role === 'host') {
+    const err = msg.t === 'act' ? E.act(S.game, 0, msg.a) : E.next(S.game);
+    if (err) { clearMove(); toast(err); } else hostChanged();
+  } else {
+    sending = { ...msg, v: view.v, name: S.name };
+    net?.send(sending);
+  }
+  render();
+}
+
+// 心跳：讓對方知道我在線上，也補送沒送到的動作
+setInterval(() => {
+  if (!S || !net) return;
+  if (sending) net.send(sending); else greet();
+  if (oppOn() !== wasOn) render();
+}, 4000);
+const wake = () => { if (document.visibilityState === 'visible' && net) { net.wake(); greet(); } };
+document.addEventListener('visibilitychange', wake);
+addEventListener('online', wake);
+
+// ---- 房間畫面 ----
+function render() {
+  if (!S) return;
+  wasOn = oppOn();
+  if (view) return table();
+  document.body.className = '';
+  const link = location.origin + location.pathname + '#' + S.code, up = net?.online;
+  app.innerHTML = `<div class="lobby"><header class="glass">${Art.door}<h1>怪談檔案調查</h1></header><div class="desk"><section class="sheet">
+    ${S.role === 'host' ? `<h2>把房號或連結傳給對手</h2><div class="roomcode num">${S.code}</div><div class="qr"></div>
+      <button class="main" id="share">${navigator.share ? Icons.Share + '分享邀請連結' : Icons.Copy + '複製邀請連結'}</button>` : `<h2>加入房間 <span class="num">${esc(S.code)}</span></h2>`}
+    <p class="wait"><span class="dot ${up ? 'on' : ''}"></span>${notice || (!up ? '正在連線…' : S.role === 'host' ? '等對手進來，會自動開始' : '等開房的人回應…')}</p>
+    ${S.role === 'guest' && up && !notice ? '<p>請確認房號正確，而且對方的遊戲頁面還開著。</p>' : ''}
+    <button class="link" id="back">${Icons.ArrowLeft}回首頁</button></section></div></div>`;
+  $('#back').onclick = leave;
+  if (S.role === 'host') {
+    if (window.qrcode) { const q = qrcode(0, 'M'); q.addData(link); q.make(); $('.qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 8, scalable: true }); }
+    $('#share').onclick = async () => {
+      try {
+        if (navigator.share) await navigator.share({ title: '怪談檔案調查', text: '來玩《怪談檔案調查》，房號 ' + S.code, url: link });
+        else { await navigator.clipboard.writeText(link); toast('連結已複製'); }
+      } catch (e) { if (e.name !== 'AbortError') toast('無法複製，請直接告訴對方房號'); }
+    };
+  }
+}
+addEventListener('load', () => S && !view && render());
+
+const sortHand = h => h.slice().sort((a, b) => a - b);
+const signed = n => (n < 0 ? '−' + -n : String(n));
+
+function lastText() {
+  const l = view.last; if (!l) return '';
+  const who = l.mine ? '你' : esc(S.opp);
+  return `${who}${l.to === 'play' ? '放了' : '丟了'}${cardName(l.card)}，${l.draw === 'deck' ? '抽牌庫' : '拿走' + cardName(l.got)}`;
+}
+function table() {
+  document.body.className = 'playing';
+  const v = view, my = v.phase === 'play' && v.myTurn && !sending;
+  document.title = (my ? '輪到你了 · ' : '') + '怪談檔案調查';
+  const picking = my && sel !== null && !pend, drawing = my && pend;
+  const sc = picking ? E.colorOf(sel) : -1;
+  const lane = (p, c) => {
+    const pin = pend && pend.to === 'play' && p === 0 && E.colorOf(pend.card) === c;
+    const r = pin ? [...v.exp[p][c], pend.card] : v.exp[p][c], pts = E.scoreRoute(r);
+    const l = v.last, hot = !pend && l && l.to === 'play' && l.mine === (p === 0) ? l.card : -1;
+    const ok = p === 0 && c === sc && E.canPlay(v.exp[0][c], sel);
+    const inner = r.map(id => `<div class="slot">${card(id, pin && id === pend.card ? 'pend' : id === hot ? 'new' : '')}</div>`).join('')
+      + (ok ? '<span class="tag">放這裡</span>' : '') + `<span class="pt num ${pts < 0 ? 'neg' : ''} ${r.length ? '' : 'none'}">${r.length ? signed(pts) : '–'}</span>`;
+    const label = `${p ? esc(S.opp) : '你'}的${E.PLACES[c]}檔案：${r.map(i => E.valueOf(i) || '懸賞協議').join('、') || '沒有牌'}，${pts} 分`;
+    return p ? `<div class="lane opp" role="img" aria-label="${label}">${inner}</div>`
+      : `<button class="lane ${ok ? 'go' : ''}" data-play="${c}" ${ok ? '' : 'disabled'} aria-label="${label}">${inner}</button>`;
+  };
+  const pile = c => {
+    const pin = pend && pend.to === 'discard' && E.colorOf(pend.card) === c;
+    const d = pin ? [...v.disc[c], pend.card] : v.disc[c], top = d[d.length - 1];
+    const ok = c === sc || (drawing && d.length > 0 && !pin);
+    const l = v.last, hot = !pend && l && l.to === 'discard' && l.card === top;
+    return `<button class="pile k${c} ${ok ? 'go' : ''}" data-pile="${c}" ${ok ? '' : 'disabled'} aria-label="${E.PLACES[c]}棄置區，${d.length ? '最上面是 ' + (E.valueOf(top) || '懸賞協議') : '空的'}">
+      ${d.length ? card(top, pin ? 'pend' : hot ? 'new' : '') : `<div class="void">${scene(c)}</div>`}
+      ${d.length > 1 ? `<span class="cnt num">${d.length}</span>` : ''}<b>${!ok ? E.PLACES[c] : drawing ? '拿這張' : '丟掉'}</b></button>`;
+  };
+  const five = f => [0, 1, 2, 3, 4].map(f).join('');
+  const msg = sending ? '送出中…' : !my ? (oppOn() ? `等${esc(S.opp)}出牌` : `${esc(S.opp)}離線了，回來會自動接上`) : drawing ? '再抽一張：牌庫，或亮起的棄置區' : picking ? '放進檔案，或丟到棄置區' : '輪到你，選一張手牌';
+  const live = p => E.sum(v.totals[p]) + (v.phase === 'play' ? E.scoreAll(v.exp[p]) : 0);
+  app.innerHTML = `<div class="table ${my ? 'mine' : ''}">
+    <div class="bar"><div class="who"><span class="dot ${oppOn() ? 'on' : ''}" role="img" aria-label="${oppOn() ? '對手在線上' : '對手離線'}"></span><span class="nm">${esc(S.opp || '對手')}</span><b class="num">${signed(live(1))}</b></div>
+      <div class="you">你<b class="num">${signed(live(0))}</b></div>${v.rounds > 1 ? `<span class="rd" aria-label="第 ${v.round} 局，共 ${v.rounds} 局"><i>第 </i>${v.round}/${v.rounds}<i> 局</i></span>` : ''}
+      <button id="help" aria-label="規則" title="規則">${Icons.BookOpen}</button><button id="exit" aria-label="離開房間" title="離開房間">${Icons.LogOut}</button></div>
+    <div class="board">${five(c => lane(1, c))}${five(pile)}${five(c => lane(0, c))}</div>
+    <div class="act"><p>${msg}<small>${net?.online ? lastText() : Icons.WifiOff + '網路中斷，正在重新連線…'}</small></p>
+      ${pend && !sending ? '<button class="undo" id="undo">${Icons.Undo}收回</button>' : ''}
+      <button class="deck ${drawing ? 'go' : ''} ${v.deck <= 8 ? 'low' : ''}" id="deck" ${drawing ? '' : 'disabled'} aria-label="牌庫剩 ${v.deck} 張">${Icons.Layers}牌庫 <span class="num">${v.deck}</span></button></div>
+    <div class="hand">${sortHand(v.hand).filter(i => !pend || i !== pend.card).map(i => `<button class="card k${E.colorOf(i)} ${i === sel ? 'sel' : ''} ${i === fresh ? 'new' : ''}" data-card="${i}" aria-pressed="${i === sel}" aria-label="${cardName(i)}">${face(i)}</button>`).join('')}</div>
+  </div>${v.phase === 'play' ? '' : result()}`;
+}
+function result() {
+  const v = view, [me, op] = v.totals.map(E.sum), done = v.phase === 'matchEnd', n = v.totals[0].length - 1;
+  const a = v.totals[0][n], b = v.totals[1][n], who = esc(S.opp);
+  const title = done ? (me === op ? '平手，兩份報告都存查' : me > op ? '結案，你贏了' : who + '先結案了') : a === b ? `第 ${v.round} 局平手` : `第 ${v.round} 局，${a > b ? '你' : who}領先 ${Math.abs(a - b)} 分`;
+  const row = (h, x, y, c = '') => `<tr class="${c}"><th scope="row">${h}</th><td>${x}</td><td>${y}</td></tr>`;
+  const pts = (p, c) => v.exp[p][c].length ? signed(E.scoreRoute(v.exp[p][c])) : '–';
+  return `<div class="veil"><section class="result" role="dialog" aria-label="計分"><h2>${title}</h2>
+    <table><thead><tr><th></th><th scope="col">你</th><th scope="col">${who}</th></tr></thead><tbody>
+    ${E.PLACES.map((p, c) => row(`<span class="sw k${c}">${Icons[Art.ICON[c]]}</span>${p}`, pts(0, c), pts(1, c))).join('')}
+    ${v.rounds > 1 ? row('這一局', signed(a), signed(b)) : ''}${row('總分', signed(me), signed(op), 'sum')}</tbody></table>
+    <button class="main" id="next" ${sending ? 'disabled' : ''}>${sending ? '準備中…' : done ? '再來一場' : '開始下一局'}</button><button class="link" id="exit2">離開房間</button></section></div>`;
+}
+
+app.addEventListener('click', e => {
+  if (!view || !S) return;
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const my = view.phase === 'play' && view.myTurn && !sending;
+  if (b.id === 'help') return $('#rules').showModal();
+  if (b.id === 'exit' || b.id === 'exit2') return $('#leave').showModal();
+  if (b.id === 'next') return submit({ t: 'next' });
+  if (b.id === 'undo') { sel = pend.card; pend = null; return render(); }
+  if (b.id === 'deck') return submit({ t: 'act', a: { ...pend, draw: 'deck' } });
+  if (b.dataset.card) {
+    if (!my) return toast(sending ? '上一步還在送出' : '還沒輪到你');
+    if (pend) return toast('先抽一張牌，或按「收回」');
+    const id = +b.dataset.card; sel = sel === id ? null : id; fresh = null; return render();
+  }
+  if (b.dataset.play) { pend = { card: sel, to: 'play' }; sel = null; return render(); }
+  if (b.dataset.pile) {
+    if (pend) return submit({ t: 'act', a: { ...pend, draw: +b.dataset.pile } });
+    pend = { card: sel, to: 'discard' }; sel = null; return render();
+  }
+});
+$('#leave').addEventListener('close', e => { if (e.target.returnValue === 'yes') leave(); e.target.returnValue = ''; });
+
+// ---- 開始：網址帶房號就直接加入；重新整理會自動回到原本的房間 ----
+function boot() {
+  const code = Net.cleanCode(location.hash.slice(1)), old = store.get('room');
+  if (code.length === 6 && old && old.code === code) enter(old);
+  else home(code.length === 6 ? code : '');
+}
+addEventListener('hashchange', () => { const c = Net.cleanCode(location.hash.slice(1)); if (c.length === 6 && (!S || S.code !== c)) { session++; net?.stop(); net = null; S = null; view = null; boot(); } });
+boot();
+}

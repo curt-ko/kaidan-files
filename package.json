@@ -1,0 +1,16 @@
+{
+  "name": "kaidan-files",
+  "version": "2.0.0",
+  "private": true,
+  "description": "怪談檔案調查：雙人連線紙牌遊戲",
+  "scripts": {
+    "icons": "node tools/build-icons.mjs",
+    "test": "node --test test/engine.test.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@master/icons": "1.0.7"
+  }
+}

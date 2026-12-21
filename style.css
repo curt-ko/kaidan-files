@@ -1,0 +1,160 @@
+/* 對比（文字／底色）：米白／墨綠 13:1，墨／檔案紙 13:1，牌面數字皆 ≥ 4.8:1 */
+:root{color-scheme:light;--night:#0f2529;--wall:#17343a;--lane:#1b3d43;--line:#3b646a;--text:#f7f1e3;--soft:#c3d1cd;
+  --paper:#f0dfb6;--paper2:#e0ca97;--ink:#1a1512;--red:#a81c26;--lamp:#ffd27a;
+  --ch:clamp(64px,12dvh,112px);--cw:min(calc(var(--ch)*.76),calc((100vw - 40px)/5));--peek:26px}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--night);color:var(--text);font:17px/1.55 "Noto Sans TC","PingFang TC",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:0;border-radius:8px;padding:8px 18px;background:var(--paper2);color:var(--ink);font-weight:700;cursor:pointer;touch-action:manipulation}
+button svg{flex:none}
+button.main{background:var(--red);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+button:active:not(:disabled){transform:scale(.97)}
+@media(hover:hover){button:hover:not(:disabled){filter:brightness(1.08)}}
+:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+.sheet :focus-visible,dialog :focus-visible,.result :focus-visible{outline-color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.num{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1}
+h2:focus{outline:0}
+h1,h2{font-family:"Noto Serif TC","Songti TC",serif;font-weight:900}
+
+/* 首頁與等待室：霧面玻璃門與檔案夾 */
+.lobby{min-height:100dvh;display:grid;grid-template-rows:auto 1fr;background:var(--night)}
+.glass{position:relative;height:min(50dvh,430px);overflow:hidden;color:var(--ink);text-align:center;padding:max(26px,env(safe-area-inset-top)) 16px 0}
+.door{position:absolute;inset:0;width:100%;height:100%}
+.glass>*:not(.door){position:relative}
+.lobby h1{font-size:clamp(44px,13.4vw,84px);line-height:1.1;margin:0}
+.glass p{margin:4px 0 0;font-weight:700;font-size:17px}
+.desk{padding:0 16px max(28px,env(safe-area-inset-bottom));display:grid;justify-items:center;align-items:start}
+.sheet{position:relative;width:min(100%,440px);margin-top:-104px;background:var(--paper);color:var(--ink);border-radius:4px 14px 14px 14px;padding:22px;display:grid;gap:16px;box-shadow:0 14px 30px #0009}
+.sheet::before{content:"";position:absolute;left:0;top:-15px;width:132px;height:16px;background:var(--paper);clip-path:polygon(0 0,86% 0,100% 100%,0 100%)}
+.sheet h2{margin:0;font-size:24px;line-height:1.3}
+.sheet p{margin:0}
+label{display:grid;gap:4px;font-size:15px;font-weight:700}
+input[type=text]{width:100%;min-height:48px;border:2px solid #7d6a45;border-radius:8px;padding:8px 12px;background:#fffaf0;font-size:17px}
+input::placeholder{color:#6d6250}
+fieldset{border:0;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+fieldset label{display:flex;gap:8px;align-items:center;min-height:48px;padding:0 12px;border-radius:8px;background:var(--paper2);font-size:16px;cursor:pointer;border:2px solid transparent}
+fieldset label:has(:checked){background:#fffaf0;border-color:var(--red)}
+fieldset input{accent-color:var(--red);width:19px;height:19px;flex:none}
+.joinrow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;border-top:2px dashed #a8925f;padding-top:16px}
+#code{text-transform:uppercase;font:700 26px/1 "Barlow Condensed",sans-serif;letter-spacing:.16em}
+.roomcode{font-size:66px;letter-spacing:.1em;margin-right:-.1em;text-align:center;color:var(--red)}
+.qr{justify-self:center;width:172px;height:172px;background:#fff;border-radius:8px;padding:4px}
+.qr:empty{display:none}.qr svg{display:block;width:100%;height:100%}
+.wait{display:flex;gap:10px;align-items:center;justify-content:center;font-weight:700}
+.dot{flex:none;width:12px;height:12px;border-radius:50%;border:3px solid #ff9b85}
+.sheet .dot{border-color:var(--red)}
+.dot.on{background:#4fd39a;border-color:#4fd39a}.sheet .dot.on{background:#17734d;border-color:#17734d}
+.wait .dot{animation:pulse 1.4s infinite alternate}
+@keyframes pulse{to{opacity:.35}}
+.link{background:none;text-decoration:underline;text-underline-offset:4px}
+@media(min-width:860px),(min-width:600px) and (max-height:520px){
+  .lobby h1{font-size:min(84px,7.8vw)}
+  .lobby{grid-template:1fr/1.15fr 1fr}
+  .glass{height:100dvh;padding-top:7dvh;box-shadow:12px 0 40px #000a;z-index:1}
+  .desk{align-items:center;padding-block:32px}.sheet{margin:0}
+}
+
+/* 牌桌 */
+.table{height:100dvh;max-width:1080px;margin:auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:6px;padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+.bar{display:flex;align-items:center;gap:8px;min-height:44px}
+.bar .who{display:flex;align-items:center;gap:7px;font-weight:700;flex:0 1 auto}
+.bar .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar b{font-size:27px;flex:none}
+.bar .you{display:flex;align-items:center;gap:7px;font-weight:700;flex:none;margin-left:8px}
+.bar .rd i{font-style:normal}
+.bar .rd{font-size:14px;color:var(--soft);white-space:nowrap;flex:none}
+.bar button{flex:none;width:44px;min-height:44px;padding:0;background:var(--wall);color:var(--text)}
+.bar #help{margin-left:auto}
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);gap:5px clamp(4px,1vw,14px)}
+.lane{position:relative;background:var(--lane);border-radius:8px;padding:5px 0 28px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;width:100%;height:100%;min-height:0;color:var(--text);filter:none!important}
+.lane.opp{padding:28px 0 5px;justify-content:flex-end;background:var(--wall)}
+.lane .pt{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:22px;line-height:22px}
+.lane.opp .pt{top:4px;bottom:auto}
+.pt.neg{color:#ffb7a3}.pt.none{color:var(--soft);opacity:.7}
+.slot{flex:0 1 var(--peek);min-height:0;width:var(--cw)}
+/* 空間不夠時先縮最後一張的圖，數字最後才被壓到 */
+.slot:last-of-type{flex:0 200 var(--ch);min-height:30px}
+.slot:last-of-type .card{height:100%}
+/* 被壓住的牌只畫露出來的那一截，才不會從最後一張下面露出 */
+.slot:not(:last-of-type) .card{height:calc(var(--peek) + 6px)}
+.slot:not(:last-of-type) .eye{display:none}
+.slot:last-of-type{container-type:size}
+@container (max-height:54px){.eye{display:none}}
+.card{position:relative;display:block;width:var(--cw);height:var(--ch);min-height:0;border-radius:7px;background:var(--c);color:var(--t);overflow:hidden;padding:0;border:0;box-shadow:0 0 0 1.5px #0a181b;text-align:left}
+.k0{--c:#f2b91d;--t:#1a1512}.k1{--c:#e9ece6;--t:#1a1512}.k2{--c:#2c5fc4;--t:#fff}.k3{--c:#2b7a4c;--t:#fff}.k4{--c:#b3242e;--t:#fff}
+.card .n{position:absolute;left:6px;top:1px;font-size:27px;line-height:25px}
+.card .n.g{font-size:16px;font-weight:900;left:5px;white-space:nowrap}
+.card .i{position:absolute;right:4px;top:4px;height:20px}
+.card .i svg{display:block}
+.eye{position:absolute;left:8%;bottom:5%;width:84%;height:58%}
+.card.new{box-shadow:0 0 0 3px var(--lamp)}
+.card.pend{outline:3px dashed var(--lamp);outline-offset:-1px}
+.pile{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;border-radius:8px;background:none;color:var(--text);min-height:0;width:100%}
+.pile:disabled,.lane:disabled{opacity:1}
+.pile b{font-size:14px;line-height:20px;white-space:nowrap}
+.void{width:var(--cw);height:var(--ch);border-radius:7px;box-shadow:inset 0 0 0 2px var(--c);position:relative;overflow:hidden}
+.scene{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);border-radius:5px}
+.cnt{position:absolute;right:calc(50% - var(--cw)/2 + 3px);bottom:29px;font-size:16px;background:#0a181b;color:#fff;border-radius:5px;padding:2px 6px}
+.go{box-shadow:0 0 0 3px var(--lamp);background:#5a5433}
+.go b,.tag{background:var(--lamp);color:var(--ink);border-radius:5px;padding:0 7px}
+.tag{position:absolute;bottom:32px;font-size:14px;line-height:24px;font-weight:900;white-space:nowrap}
+.act{display:flex;align-items:center;gap:8px;min-height:56px}
+.act p{margin:0;flex:1;font-weight:700;line-height:1.3;font-size:17px}
+.act p small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:400;font-size:14px;color:var(--soft)}
+.mine .act p{color:var(--lamp)}
+.act button{flex:none;padding:6px 14px;min-height:50px}
+.deck{background:var(--lamp)}
+.deck .num{font-size:28px}
+.deck:disabled{opacity:1;background:var(--wall);color:var(--text)}
+.deck.low:disabled{color:var(--lamp)}
+.act .undo{background:var(--paper2)}
+.hand{display:flex;justify-content:center;padding-top:12px}
+.hand .card{flex:0 0 auto;--cw:clamp(60px,calc(var(--ch)*.86),94px);height:calc(var(--ch)*1.16);margin-right:calc((min(100vw,1080px) - 16px - var(--cw)*8)/7);transition:transform .14s ease-out;filter:none}
+.hand .card .n{font-size:32px;line-height:31px}.hand .card .n.g{font-size:17px}
+.hand .card .i{right:auto;left:6px;top:33px}
+.hand .eye{left:auto;right:5%;bottom:4%;width:86%;height:42%}
+.hand .card:last-child{margin-right:0}
+@media(min-width:800px){.hand .card{margin-right:9px}}
+.hand .card.sel{transform:translateY(-12px);box-shadow:0 0 0 4px var(--lamp);z-index:1}
+.hand .card:active{transform:translateY(-6px)}
+@media(max-width:480px){.bar .rd{font-size:16px}.bar .rd i{display:none}}
+/* 牌太小時收起路線上的圖示：每一欄本來就只有一個地點 */
+@media(max-height:700px){.lane .card .i,.pile .card .i{display:none}}
+@media(max-height:520px){
+  :root{--ch:52px;--peek:20px}
+  .bar{min-height:36px}.bar button{min-height:36px}.act{min-height:44px}.act button{min-height:44px}.pile:not(.go) b{display:none}.pile b{position:absolute;bottom:8px}.cnt{bottom:8px}.table{gap:3px}.hand{padding-top:8px}
+  .hand .card{height:60px;--cw:74px}.hand .card.sel{transform:translateY(-5px)}.hand .card .n{font-size:28px;line-height:27px}.hand .card .i{left:auto;right:4px;top:4px}.hand .eye{height:46%}
+  /* 手機橫放：檔案改成往右疊，分數放右側 */
+  .lane,.lane.opp{flex-direction:row;justify-content:flex-start;align-items:center;padding:3px 40px 3px 6px}
+  .lane .pt,.lane.opp .pt{left:auto;right:6px;top:calc(50% - 11px);bottom:auto}
+  .lane .tag{bottom:3px;right:3px}
+  .slot,.slot:last-of-type{height:var(--ch);min-height:0;width:auto;flex:0 1 20px}
+  .slot:last-of-type{flex:0 0 var(--cw);container-type:normal}
+  .slot:not(:last-of-type) .card{height:var(--ch)}
+  /* 橫放時沒有地名，棄置區改用圖示辨識 */
+  .pile .eye{display:none}.pile .card .i{display:block;top:auto;bottom:5px;right:auto;left:6px}
+}
+
+/* 對話框與結算 */
+dialog,.result{border:0;border-radius:4px 14px 14px 14px;background:var(--paper);color:var(--ink);padding:24px;width:min(calc(100vw - 24px),540px);max-height:calc(100dvh - 24px);overflow:auto}
+dialog::backdrop{background:#050f11d9}
+dialog h2{margin:0 0 8px;font-size:30px;line-height:1.2}dialog h3{margin:16px 0 2px;font-size:19px}dialog p,dialog ol,dialog ul{margin:4px 0}dialog ol,dialog ul{padding-left:1.4em}dialog form{margin-top:18px}
+.eg{background:var(--paper2);border-radius:8px;padding:10px 12px}
+.veil{position:fixed;inset:0;background:#050f11d9;display:grid;place-items:center;padding:12px;z-index:5}
+.result{display:grid;gap:14px}
+.result h2{margin:0;font-size:clamp(25px,7.4vw,32px);text-wrap:balance;line-height:1.2;overflow-wrap:anywhere}
+.result table{width:100%;border-collapse:collapse;table-layout:fixed}
+.result th,.result td{padding:7px 4px;border-bottom:1px solid #b9a36e;text-align:right;overflow-wrap:anywhere}
+.result th:first-child{text-align:left;white-space:nowrap;width:46%}
+.result td{font:700 23px/1.2 "Barlow Condensed",sans-serif}
+.result tr.sum>*{border-bottom:0;border-top:3px solid var(--ink);font-weight:900}
+.result tr.sum td{font-size:32px}
+.sw{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:5px;background:var(--c);color:var(--t);margin-right:8px;vertical-align:middle}
+#toast{position:fixed;left:50%;bottom:calc(var(--ch) + 100px);transform:translate(-50%,10px);background:var(--text);color:var(--ink);border-radius:8px;padding:10px 16px;font-weight:700;opacity:0;pointer-events:none;transition:.18s ease-out;z-index:9;width:max-content;max-width:calc(100vw - 32px)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-contrast:more){:root{--lane:#0a1b1e;--wall:#0a1b1e;--soft:#f7f1e3}.lane{box-shadow:0 0 0 1px var(--soft)}}
+@media(max-width:860px) and (max-height:520px){fieldset label{padding:0 8px;font-size:15px;white-space:nowrap;gap:6px}}
