@@ -20,7 +20,8 @@ const scene = c => `<svg class="scene" viewBox="0 0 60 80" preserveAspectRatio="
 // 眼睛：異常指數 1 完全閉著，10 完全睜開並充血
 const lid = v => { const o = 3 + v * 2.7; return `M2 20Q30 ${20 - o} 58 20Q30 ${20 + o} 2 20z`; };
 const defs = document.createElement('div');
-defs.innerHTML = `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${[2, 3, 4, 5, 6, 7, 8, 9, 10].map(v => `<clipPath id="lid${v}"><path d="${lid(v)}"/></clipPath>`).join('')}</svg>`;
+defs.innerHTML = `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${[2, 3, 4, 5, 6, 7, 8, 9, 10].map(v => `<clipPath id="lid${v}"><path d="${lid(v)}"/></clipPath>`).join('')}
+  <linearGradient id="arm" x1="0" y1="10" x2="0" y2="106" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#131d1f"/><stop offset="1" stop-color="#131d1f" stop-opacity="0"/></linearGradient><filter id="far" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter><filter id="mid" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter><filter id="near" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.3"/></filter></svg>`;
 document.body.prepend(defs.firstChild);
 const VEINS = 'M4 20l9-2 4 2M8 23l8 0 3 2M56 20l-9-2-4 2M52 23l-8 0-3 2M12 14l6 3M48 14l-6 3';
 const shut = '<svg class="eye" viewBox="0 0 60 40" aria-hidden="true"><path d="M4 18Q30 31 56 18M12 23 8 30M21 26 19 33M30 27V35M39 26 41 33M48 23 52 30" fill="none" stroke="#140b0b" stroke-width="3" stroke-linecap="round"/></svg>';
@@ -37,10 +38,6 @@ function face(id) {
 const hand = (x, y, r, s = 1, arm = true) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})">${arm ? '<path d="M-9 10h20l3 96h-26z" fill="url(#arm)" stroke="none"/>' : ''}
   <path stroke="none" d="M-15-10C-14-19 15-20 16-9L15 9C13 21-10 21-12 10z"/><path fill="none" d="M-11-11-17-38" stroke-width="8"/><path fill="none" d="M-3-14-6-49" stroke-width="8.5"/><path fill="none" d="M5-14 6-48" stroke-width="8.5"/><path fill="none" d="M12-11 18-39" stroke-width="7.5"/><path fill="none" d="M11 6Q22 0 30-13" stroke-width="8.5"/></g>`;
 const door = `<svg class="door" viewBox="0 0 900 560" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
-  <defs><linearGradient id="arm" x1="0" y1="10" x2="0" y2="106" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#131d1f"/><stop offset="1" stop-color="#131d1f" stop-opacity="0"/></linearGradient>
-  <filter id="far" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>
-  <filter id="mid" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
-  <filter id="near" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.3"/></filter></defs>
   <g fill="#1c2a2c" stroke="#1c2a2c" stroke-linecap="round" stroke-linejoin="round" filter="url(#far)">
     <g opacity=".45" stroke="none"><ellipse cx="62" cy="172" rx="28" ry="35"/><path d="M50 200h24q4 20 36 32l8 368H4l8-368q34-12 38-32z"/><ellipse cx="842" cy="150" rx="29" ry="36"/><path d="M830 180h24q4 20 38 32l8 388H784l8-388q34-12 38-32z"/></g>
     <g opacity=".78"><ellipse cx="240" cy="140" rx="31" ry="39" stroke="none"/><path stroke="none" d="M226 170h28q3 22 40 34 14 6 16 40l8 356H162l8-356q2-34 16-40 37-12 40-34z"/><path fill="none" stroke-width="27" d="M184 226 146 296 150 196"/>
@@ -49,5 +46,13 @@ const door = `<svg class="door" viewBox="0 0 900 560" preserveAspectRatio="xMidY
   <g fill="#131d1f" stroke="#131d1f" stroke-linecap="round" filter="url(#near)" opacity=".92">${hand(303, 440, 184, 1.08)}${hand(588, 412, 174, 1.08)}${hand(151, 168, -7)}${hand(751, 186, 8)}${hand(690, 424, 24, .95)}${hand(196, 470, -20, .95)}</g>
 </svg>`;
 
-window.Art = { ICON, scene, face, door, eye };
+// 電腦版首頁：整面霧玻璃，一排人站在檔案夾後面往這裡看
+const body = (x, y, s, o) => `<g transform="translate(${x} ${y}) scale(${s})" opacity="${o}" stroke="none"><ellipse cx="0" cy="0" rx="31" ry="39"/><path d="M-15 28H15q3 24 42 36 16 6 18 42l12 760H-87l12-760q2-36 18-42 39-12 42-36z"/></g>`;
+const hall = `<svg class="hall" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+  <g fill="#1c2a2c" filter="url(#far)">${body(640, 92, .8, .32)}${body(985, 84, .82, .32)}${body(330, 78, .85, .3)}${body(1290, 88, .85, .3)}${body(490, 104, 1.15, .7)}${body(1125, 110, 1.15, .7)}${body(165, 128, 1.3, .62)}${body(1440, 118, 1.3, .62)}</g>
+  <g fill="#0b1416" filter="url(#mid)"><ellipse cx="814" cy="74" rx="39" ry="51" transform="rotate(17 814 74)"/><path d="M774 100 772 128Q766 150 716 164 672 178 664 236L640 900H956L934 236Q926 178 886 164 834 150 826 128L830 106z"/></g>
+  <g fill="#131d1f" stroke="#131d1f" stroke-linecap="round" filter="url(#near)" opacity=".92">${hand(300, 112, -9, 1.15)}${hand(1010, 106, 8, 1.15)}${hand(72, 330, -12, 1.25)}${hand(1530, 372, 13, 1.25)}${hand(82, 640, 9, 1.15)}${hand(1512, 690, -8, 1.15)}</g>
+</svg>`;
+
+window.Art = { ICON, scene, face, door, hall, eye };
 }

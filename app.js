@@ -27,10 +27,12 @@ function toast(t, sound = 'error') { Sound.play(sound); const el = $('#toast'); 
 // ---- 首頁 ----
 // 電腦版右側的五張案件照片
 const wall = `<ul class="cases" aria-label="五個調查地點">${E.PLACES.map((p, c) => `<li class="k${c}">${scene(c)}<b>${p}</b></li>`).join('')}</ul>`;
+const cover = `${Art.door}${Art.hall}<h1><span>怪談</span><span>檔案調查</span></h1>`;
+const motto = '<span>兩名調查員，</span><span>五個不該去的地方</span>';
 function home(code = '') {
   document.body.className = ''; document.title = '怪談檔案調查';
   const old = store.get('room3');
-  app.innerHTML = `<div class="lobby"><header class="glass">${Art.door}<h1>怪談檔案調查</h1><p>兩名調查員，五個不該去的地方</p></header>
+  app.innerHTML = `<div class="lobby"><header class="glass">${cover}<p>${motto}</p></header>
   <div class="desk">${wall}<section class="sheet">
     <label>調查員名字<input type="text" id="name" maxlength="12" autocomplete="nickname" value="${esc(store.get('name') || '')}" placeholder="調查員"></label>
     ${code ? `<h2>有人邀你進房 <span class="num">${code}</span></h2><button class="main" id="joinlink">${Icons.DoorOpen}加入調查</button><button class="link" id="nolink">改成自己開房</button>` : `
@@ -242,7 +244,7 @@ function render() {
   if (view) return table();
   document.body.className = '';
   const link = location.origin + location.pathname + '#' + S.code, up = net?.online;
-  app.innerHTML = `<div class="lobby"><header class="glass">${Art.door}<h1>怪談檔案調查</h1></header><div class="desk">${wall}<section class="sheet">
+  app.innerHTML = `<div class="lobby"><header class="glass">${cover}<p class="wide">${motto}</p></header><div class="desk">${wall}<section class="sheet">
     ${S.role === 'host' ? `<h2>把房號或連結傳給對手</h2><div class="roomcode num">${S.code}</div><div class="qr"></div>
       <button class="main" id="share">${navigator.share ? Icons.Share + '分享邀請連結' : Icons.Copy + '複製邀請連結'}</button>` : `<h2>加入房間 <span class="num">${esc(S.code)}</span></h2>`}
     <p class="wait"><span class="dot ${up ? 'on' : ''}"></span>${notice || (!up ? '正在連線…' : S.role === 'host' ? '等對手進來，會自動開始' : '等開房的人回應…')}</p>
