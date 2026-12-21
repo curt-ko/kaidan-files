@@ -46,7 +46,7 @@ python3 -m http.server 8765 --bind 127.0.0.1
 | `engine.js` | 規則、計分、給各玩家看的內容 |
 | `net.js` | 房號配對、加密、中繼站連線 |
 | `art.js` | 地點插畫、眼睛、首頁玻璃門、牌面 |
-| `sound.js` | 輪到自己的提示音，即時合成，沒有音檔 |
+| `sound.js` | 所有音效，即時合成，沒有音檔 |
 | `icons.js` | 遊戲用到的圖示，由 `tools/build-icons.mjs` 產生 |
 | `app.js` | 畫面與對局流程 |
 | `test/engine.test.js` | 規則測試 |

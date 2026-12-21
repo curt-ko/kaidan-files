@@ -224,6 +224,21 @@ dialog h2{margin:0 0 8px;font-size:30px;line-height:1.2}dialog h3{margin:16px 0 
   .cases{width:min(100%,720px)}.cases b{font-size:16px;line-height:30px}
 }
 
+/* ---- 對手出牌的效果 ---- */
+#fx{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+#fx>.card,#fx>.ring{position:absolute;left:0;top:0;will-change:transform}
+#fx .fly{box-shadow:0 0 0 3px var(--lamp),0 14px 34px #000b}
+#fx .back{background:#5b1219;box-shadow:0 0 0 3px var(--text),0 10px 24px #000a}
+#fx .back .eye{bottom:21%}#fx .back .eye path{stroke:var(--text)}
+#fx .ring{width:var(--cw);height:var(--ch);border-radius:9px;border:5px solid var(--lamp)}
+#fx p{position:absolute;transform:translateX(-50%);margin:0;background:var(--text);color:var(--ink);border-radius:999px;padding:6px 20px;font-weight:700;font-size:clamp(17px,1.7vw,24px);width:max-content;max-width:calc(100vw - 16px);text-align:center;box-shadow:0 6px 20px #000a}
+#fx p b{margin-left:.4em;color:var(--red)}
+.card.away{visibility:hidden}
+/* 新牌還沒落下前，原本最上面那張要完整露出 */
+.slot:has(+ .slot .away) .card{height:var(--ch)}.slot:has(+ .slot .away) .eye{display:block}
+/* 對手剛出的牌，亮到你出牌為止 */
+.lane.opp .card.new,.pile .card.new{box-shadow:0 0 0 4px var(--lamp),0 0 20px 7px #ffd27a80}
+
 /* ---- 輪到自己的效果 ---- */
 #frame{position:fixed;inset:0;z-index:4;pointer-events:none;border:5px solid var(--lamp);box-shadow:inset 0 0 44px 6px #ffd27a8c;opacity:0;transition:opacity .25s ease-out}
 .myturn #frame{opacity:1;animation:lamp 1.6s ease-in-out infinite alternate}

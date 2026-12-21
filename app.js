@@ -13,6 +13,8 @@ let S = null;      // 房間：{ role, code, id, name, opp, rounds, guest?, game
 let net = null, view = null, session = 0;
 let moves = [], movesKey = '';
 let sel = null, pend = null, sending = null, fresh = null, seenAt = 0, wasOn = false, notice = '';
+let fx = null, quiet = null;            // 對手動作的動畫；玩家已經動手的那一手（不再跳提示）
+let pressed = false, dirty = false;      // 手指或滑鼠按著時先不重畫，免得點擊落空
 
 // ---- 牌面 ----
 const { face, scene } = Art;
@@ -20,7 +22,7 @@ const cardName = id => E.PLACES[E.colorOf(id)] + ' ' + (E.valueOf(id) || '懸賞
 const card = (id, cls = '') => `<div class="card k${E.colorOf(id)} ${cls}">${face(id)}</div>`;
 
 let toastT;
-function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600); }
+function toast(t, sound = 'error') { Sound.play(sound); const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600); }
 
 // ---- 首頁 ----
 // 電腦版右側的五張案件照片
@@ -61,7 +63,7 @@ function joinRoom(code, name) {
 async function enter(room) {
   if (!globalThis.crypto?.subtle) return toast('請用 https 網址開啟，瀏覽器才允許加密連線');
   const mine = ++session;
-  S = room; view = null; seenAt = 0; notice = ''; wasOn = false; clearMove();
+  endFx(); S = room; view = null; seenAt = 0; notice = ''; wasOn = false; clearMove();
   save(); history.replaceState(null, '', '#' + S.code);
   if (S.role === 'host' && S.game) view = E.view(S.game, 0);
   render();
@@ -70,7 +72,7 @@ async function enter(room) {
   if (mine !== session) return n.stop();
   net = n; greet();
 }
-function leave() { hideTurn(); session++; net?.stop(); net = null; S = null; view = null; history.replaceState(null, '', location.pathname + location.search); home(); }
+function leave() { endFx(); hideTurn(); session++; net?.stop(); net = null; S = null; view = null; history.replaceState(null, '', location.pathname + location.search); home(); }
 const save = () => S && store.set('room3', S);
 const oppOn = () => Date.now() - seenAt < 13000;
 
@@ -115,18 +117,88 @@ function hostChanged() {
 }
 function setView(v) {
   const was = view;
+  endFx();
   fresh = was && v.phase === 'play' && was.round === v.round && was.hand.length
     ? v.hand.find(c => !was.hand.includes(c)) ?? null : null;
   view = v; clearMove();
   const key = S.code + '/' + v.round;
   if (key !== movesKey || !v.last) { moves = []; movesKey = key; }
   if (v.last && moves[0]?.v !== v.v) { moves.unshift({ v: v.v, ...v.last }); moves.length = Math.min(moves.length, 12); }
-  if (v.phase === 'play' && v.myTurn && (!was || !was.myTurn || was.phase !== 'play')) myTurnStarts();
+  // 先演完對手的動作，再提示輪到自己或公布結果
+  const l = v.last, starts = v.phase === 'play' && v.myTurn && (!was || !was.myTurn || was.phase !== 'play');
+  const ended = v.phase !== 'play' && was?.phase === 'play';
+  const then = () => { if (view !== v) return; if (ended) resultSound(v); else if (starts && quiet !== v) myTurnStarts(); };
+  if (l && !l.mine && was?.phase === 'play' && was.round === v.round) {
+    if (document.hidden || calm.matches) { Sound.play(oppSound(l)); setTimeout(then, 500); }
+    else fx = { ...l, then, timers: [], started: false, landed: false, took: false };
+  } else if (!l) { Sound.play('deal'); setTimeout(then, 750); }
+  else setTimeout(then, was ? 300 : 0);
+}
+function resultSound(v) {
+  const [me, op] = v.phase === 'matchEnd' ? v.totals.map(E.sum) : v.totals.map(t => t[t.length - 1]);
+  Sound.play(me === op ? 'tie' : (v.phase === 'matchEnd' ? 'match' : '') + (me > op ? (v.phase === 'matchEnd' ? 'Win' : 'win') : (v.phase === 'matchEnd' ? 'Lose' : 'lose')));
+}
+
+// ---- 對手的動作：牌飛進來、停一下、拍到桌上，再看得到對手抽了哪裡 ----
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const oppSound = l => l.to === 'discard' ? 'oppDiscard' : E.valueOf(l.card) ? 'oppPlay' : 'oppBounty';
+const T = { hold: 220, slam: 640, land: 820, draw: 1040 };
+function startFx() {
+  const f = fx, layer = $('#fx'), board = $('.board').getBoundingClientRect(), c = E.colorOf(f.card);
+  f.started = true;
+  const at = (ms, fn) => f.timers.push(setTimeout(() => fx === f && fn(), ms));
+  const mid = el => { const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
+  const pileAt = k => mid(app.querySelector(`[data-pile="${k}"] :is(.card,.void)`));
+  const fly = (html, frames, duration) => {
+    layer.insertAdjacentHTML('beforeend', html);
+    const el = layer.lastElementChild, w = el.offsetWidth / 2, h = el.offsetHeight / 2;
+    el.animate(frames.map(([x, y, scale, rot, offset, easing, opacity = 1]) => ({ transform: `translate(${x - w}px,${y - h}px) rotate(${rot}deg) scale(${scale})`, offset, easing, opacity })), { duration, fill: 'both' });
+    return el;
+  };
+  const caption = (text, x, y) => { layer.insertAdjacentHTML('beforeend', `<p>${text}</p>`); const p = layer.lastElementChild; const w = p.offsetWidth / 2 + 8; p.style.left = Math.max(w, Math.min(innerWidth - w, x)) + 'px'; p.style.top = y + 'px'; return p; };
+
+  const cx = board.left + board.width / 2, ch = app.querySelector('.pile :is(.card,.void)').offsetHeight;
+  const big = Math.min(2.1, innerHeight * 0.4 / ch), cy = Math.max(board.top + ch * big / 2 + 6, innerHeight * 0.34);
+  const [x, y] = f.to === 'play' ? mid(app.querySelector('.card.away')) : pileAt(c), tilt = f.to === 'play' ? -5 : 9;
+  Sound.play('oppIn');
+  const flying = fly(card(f.card, 'fly'), [
+    [cx, -ch * big, big * 0.8, tilt * 3, 0, 'cubic-bezier(.15,.8,.3,1)'],
+    [cx, cy, big, tilt, T.hold / T.land, 'linear'],
+    [cx, cy, big * 1.06, tilt * 0.6, T.slam / T.land, 'cubic-bezier(.6,0,.9,.5)'],
+    [x, y, 1, 0, 1, 'linear']], T.land);
+  const says = caption(`${esc(S.opp)}${f.to === 'play' ? '放了' : '丟了'}<b>${cardName(f.card)}</b>`, cx, cy + ch * big / 2 + 12);
+  at(T.slam, () => says.remove());
+  at(T.land, () => {
+    f.landed = true; Sound.play(oppSound(f)); render(); flying.remove();
+    fly('<i class="ring"></i>', [[x, y, 1, 0, 0, 'ease-out'], [x, y, f.to === 'play' ? 1.7 : 1.35, 0, 1, 'linear', 0]], 420);
+    if (f.to === 'play') app.querySelector(`.lane.opp:nth-child(${c + 1})`)?.animate([{ transform: 'none' }, { transform: 'translateY(9px)', offset: 0.25 }, { transform: 'translateY(-3px)', offset: 0.6 }, { transform: 'none' }], 260);
+  });
+  at(T.draw, () => {
+    const up = -ch * 1.5;
+    if (f.draw === 'deck') {
+      Sound.play('oppDraw');
+      const [dx, dy] = mid($('#deck'));
+      fly(`<div class="card back">${Art.eye(1)}</div>`, [[dx, dy, 0.6, 0, 0, 'ease-out', 0], [dx, dy - ch * 0.4, 1, -4, 0.2, 'cubic-bezier(.4,0,.7,.6)'], [cx, up, 0.9, -14, 1, 'linear']], 460);
+      return at(400, finish);
+    }
+    Sound.play('oppTake');
+    const [px, py] = pileAt(f.draw), py2 = py - ch * 0.35;
+    f.took = true; render();
+    fly(card(f.got, 'fly'), [[px, py, 1, 0, 0, 'ease-out'], [px, py2, 1.4, -4, 0.25, 'linear'], [px, py2, 1.45, -4, 0.62, 'cubic-bezier(.5,0,.8,.5)'], [cx, up, 0.9, -14, 1, 'linear']], 860);
+    const p = caption(`${esc(S.opp)}拿走<b>${cardName(f.got)}</b>`, px, py + ch * 0.55);
+    at(560, () => p.remove());
+    at(800, finish);
+  });
+  const finish = () => { endFx(); render(); f.then(); };
+}
+function endFx() {
+  if (!fx) return;
+  fx.timers.forEach(clearTimeout); fx = null; $('#fx').replaceChildren();
 }
 // 輪到自己：聲音、震動，加上畫面中央的眼睛
 let turnT;
 function myTurnStarts() {
-  Sound.play();
+  Sound.play('turn');
   navigator.vibrate?.([60, 90, 60]);
   const el = $('#turn');
   el.innerHTML = `<div>${Art.eye(10)}<b>輪到你了</b></div>`;
@@ -158,8 +230,14 @@ document.addEventListener('visibilitychange', wake);
 addEventListener('online', wake);
 
 // ---- 房間畫面 ----
+for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'blur']) addEventListener(t, () => {
+  pressed = t === 'pointerdown';
+  if (!pressed && dirty) setTimeout(() => { if (dirty && !pressed) render(); });
+}, true);
 function render() {
   if (!S) return;
+  if (pressed) { dirty = true; return; }
+  dirty = false;
   wasOn = oppOn();
   if (view) return table();
   document.body.className = '';
@@ -176,7 +254,7 @@ function render() {
     $('#share').onclick = async () => {
       try {
         if (navigator.share) await navigator.share({ title: '怪談檔案調查', text: '來玩《怪談檔案調查》，房號 ' + S.code, url: link });
-        else { await navigator.clipboard.writeText(link); toast('連結已複製'); }
+        else { await navigator.clipboard.writeText(link); toast('連結已複製', 'ok'); }
       } catch (e) { if (e.name !== 'AbortError') toast('無法複製，請直接告訴對方房號'); }
     };
   }
@@ -193,25 +271,26 @@ function moveText(l) {
 }
 function table() {
   const at = document.activeElement?.closest?.('#app button'), focusKey = at && (at.id ? '#' + at.id : ['card', 'play', 'pile'].filter(k => at.dataset[k]).map(k => `[data-${k}="${at.dataset[k]}"]`)[0]);
-  const v = view, my = v.phase === 'play' && v.myTurn && !sending;
+  const v = view, my = v.phase === 'play' && v.myTurn && !sending && !fx;
+  const hid = fx && !fx.landed ? fx.card : -1; // 還在飛的牌先不出現在桌上
   document.body.className = 'playing' + (my ? ' myturn' : '');
   document.title = (my ? '輪到你了 · ' : '') + '怪談檔案調查';
   const picking = my && sel !== null && !pend, drawing = my && pend;
   const sc = picking ? E.colorOf(sel) : -1;
   const lane = (p, c) => {
     const pin = pend && pend.to === 'play' && p === 0 && E.colorOf(pend.card) === c;
-    const r = pin ? [...v.exp[p][c], pend.card] : v.exp[p][c], pts = E.scoreRoute(r);
+    const r = pin ? [...v.exp[p][c], pend.card] : v.exp[p][c], seen = r.filter(i => i !== hid), pts = E.scoreRoute(seen);
     const l = v.last, hot = !pend && l && l.to === 'play' && l.mine === (p === 0) ? l.card : -1;
     const ok = p === 0 && c === sc && E.canPlay(v.exp[0][c], sel);
-    const inner = r.map(id => `<div class="slot">${card(id, pin && id === pend.card ? 'pend' : id === hot ? 'new' : '')}</div>`).join('')
-      + (ok ? '<span class="tag">放這裡</span>' : '') + `<span class="pt num ${pts < 0 ? 'neg' : ''} ${r.length ? '' : 'none'}">${r.length ? signed(pts) : '–'}</span>`;
+    const inner = r.map(id => `<div class="slot">${card(id, id === hid ? 'away' : pin && id === pend.card ? 'pend' : id === hot ? 'new' : '')}</div>`).join('')
+      + (ok ? '<span class="tag">放這裡</span>' : '') + `<span class="pt num ${pts < 0 ? 'neg' : ''} ${seen.length ? '' : 'none'}">${seen.length ? signed(pts) : '–'}</span>`;
     const label = `${p ? esc(S.opp) : '你'}的${E.PLACES[c]}檔案：${r.map(i => E.valueOf(i) || '懸賞協議').join('、') || '沒有牌'}，${pts} 分`;
     return p ? `<div class="lane opp" role="img" aria-label="${label}">${inner}</div>`
       : `<button class="lane ${ok ? 'go' : ''}" data-play="${c}" ${ok ? '' : 'disabled'} aria-label="${label}">${inner}</button>`;
   };
   const pile = c => {
     const pin = pend && pend.to === 'discard' && E.colorOf(pend.card) === c;
-    const d = pin ? [...v.disc[c], pend.card] : v.disc[c], top = d[d.length - 1];
+    const d = pin ? [...v.disc[c], pend.card] : fx && !fx.took && fx.draw === c ? [...v.disc[c], fx.got] : v.disc[c].filter(i => i !== hid), top = d[d.length - 1];
     const ok = c === sc || (drawing && d.length > 0 && !pin);
     const l = v.last, hot = !pend && l && l.to === 'discard' && l.card === top;
     return `<button class="pile k${c} ${ok ? 'go' : ''}" data-pile="${c}" ${ok ? '' : 'disabled'} aria-label="${E.PLACES[c]}棄置區，${d.length ? '最上面是 ' + (E.valueOf(top) || '懸賞協議') : '空的'}">
@@ -219,12 +298,12 @@ function table() {
       ${d.length > 1 ? `<span class="cnt num">${d.length}</span>` : ''}<b>${!ok ? E.PLACES[c] : drawing ? '拿這張' : '丟掉'}</b></button>`;
   };
   const five = f => [0, 1, 2, 3, 4].map(f).join('');
-  const msg = sending ? '送出中…' : !my ? (oppOn() ? `等${esc(S.opp)}出牌` : `${esc(S.opp)}離線了，回來會自動接上`) : drawing ? '再抽一張<span class="more">：牌庫，或亮起的棄置區</span>' : picking ? '放進檔案，或丟到棄置區' : '輪到你，選一張手牌';
-  const live = p => E.sum(v.totals[p]) + (v.phase === 'play' ? E.scoreAll(v.exp[p]) : 0);
+  const msg = sending ? '送出中…' : fx ? `${esc(S.opp)}出牌中…` : !my ? (oppOn() ? `等${esc(S.opp)}出牌` : `${esc(S.opp)}離線了，回來會自動接上`) : drawing ? '再抽一張<span class="more">：牌庫，或亮起的棄置區</span>' : picking ? '放進檔案，或丟到棄置區' : '輪到你，選一張手牌';
+  const live = p => E.sum(v.totals[p]) + (v.phase === 'play' ? E.scoreAll(v.exp[p].map(r => r.filter(i => i !== hid))) : 0);
   app.innerHTML = `<div class="table ${my ? 'mine' : ''}">
     <div class="bar"><div class="who"><span class="dot ${oppOn() ? 'on' : ''}" role="img" aria-label="${oppOn() ? '對手在線上' : '對手離線'}"></span><span class="nm">${esc(S.opp || '對手')}</span><b class="num">${signed(live(1))}</b></div>
       <div class="you"><span class="nm">你</span><b class="num">${signed(live(0))}</b></div>${v.rounds > 1 ? `<span class="rd" aria-label="第 ${v.round} 局，共 ${v.rounds} 局"><i>第 </i>${v.round}/${v.rounds}<i> 局</i></span>` : ''}
-      <button id="sound" aria-label="提示音" aria-pressed="${Sound.on}" title="${Sound.on ? '關閉提示音' : '開啟提示音'}">${Sound.on ? Icons.Volume : Icons.VolumeOff}<span class="lbl">${Sound.on ? '聲音開' : '聲音關'}</span></button><button id="help" aria-label="規則" title="規則">${Icons.BookOpen}<span class="lbl">規則</span></button><button id="exit" aria-label="離開房間" title="離開房間">${Icons.LogOut}<span class="lbl">離開</span></button></div>
+      <button id="sound" aria-label="音效" aria-pressed="${Sound.on}" title="${Sound.on ? '關閉音效' : '開啟音效'}">${Sound.on ? Icons.Volume : Icons.VolumeOff}<span class="lbl">${Sound.on ? '聲音開' : '聲音關'}</span></button><button id="help" aria-label="規則" title="規則">${Icons.BookOpen}<span class="lbl">規則</span></button><button id="exit" aria-label="離開房間" title="離開房間">${Icons.LogOut}<span class="lbl">離開</span></button></div>
     <div class="board">${five(c => lane(1, c))}${five(pile)}${five(c => lane(0, c))}</div>
     <aside class="log"><h2>調查紀錄</h2>${moves.length ? `<ol>${moves.map(m => `<li class="k${E.colorOf(m.card)}"><span class="sw">${E.valueOf(m.card) || '懸'}</span><span>${moveText(m)}</span></li>`).join('')}</ol>` : '<p>還沒有人出牌</p>'}
       <p class="keys"><span><kbd>1</kbd>–<kbd>8</kbd> 選左起第幾張</span> <span><kbd>↑</kbd> 放進檔案</span> <span><kbd>↓</kbd> 丟掉</span> <span><kbd>Enter</kbd> 抽牌庫</span> <span><kbd>Esc</kbd> 收回</span></p></aside>
@@ -232,8 +311,9 @@ function table() {
       ${pend && !sending ? `<button class="undo" id="undo">${Icons.Undo}收回</button>` : ''}
       <button class="deck ${drawing ? 'go' : ''} ${v.deck <= 8 ? 'low' : ''}" id="deck" ${drawing ? '' : 'disabled'} aria-label="牌庫剩 ${v.deck} 張">${Icons.Layers}牌庫 <span class="num">${v.deck}</span></button></div>
     <div class="hand">${sortHand(v.hand).filter(i => !pend || i !== pend.card).map(i => `<button class="card k${E.colorOf(i)} ${i === sel ? 'sel' : ''} ${i === fresh ? 'new' : ''}" data-card="${i}" aria-pressed="${i === sel}" aria-label="${cardName(i)}">${face(i)}</button>`).join('')}</div>
-  </div>${v.phase === 'play' ? '' : result()}`;
+  </div>${v.phase === 'play' || fx ? '' : result()}`;
   if (focusKey) app.querySelector(focusKey)?.focus({ preventScroll: true });
+  if (fx && !fx.started) startFx();
 }
 function result() {
   const v = view, [me, op] = v.totals.map(E.sum), done = v.phase === 'matchEnd', n = v.totals[0].length - 1;
@@ -253,21 +333,31 @@ app.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   const my = view.phase === 'play' && view.myTurn && !sending;
   if (b.id === 'help') return $('#rules').showModal();
-  if (b.id === 'sound') { toast(Sound.toggle() ? '提示音已開啟' : '提示音已關閉'); return render(); }
+  if (b.id === 'sound') { toast(Sound.toggle() ? '音效已開啟' : '音效已關閉', 'ok'); return render(); }
   if (b.id === 'exit' || b.id === 'exit2') return $('#leave').showModal();
   if (b.id === 'next') return submit({ t: 'next' });
-  if (b.id === 'undo') { sel = pend.card; pend = null; return render(); }
+  if (fx) { if (view.phase !== 'play') return; endFx(); render(); } // 直接動手就跳過對手的動畫
+  quiet = view;
+  if (b.id === 'undo') { Sound.play('undo'); sel = pend.card; pend = null; return render(); }
+  if (b.id === 'deck') Sound.play('draw');
   if (b.id === 'deck') return submit({ t: 'act', a: { ...pend, draw: 'deck' } });
   if (b.dataset.card) {
     if (!my) return toast(sending ? '上一步還在送出' : '還沒輪到你');
     if (pend) return toast('先抽一張牌，或按「收回」');
-    hideTurn(); const id = +b.dataset.card; sel = sel === id ? null : id; fresh = null; return render();
+    hideTurn(); const id = +b.dataset.card; sel = sel === id ? null : id; Sound.play(sel === null ? 'drop' : 'pick'); fresh = null; return render();
   }
-  if (b.dataset.play) { pend = { card: sel, to: 'play' }; sel = null; return render(); }
+  if (b.dataset.play) { Sound.play(E.valueOf(sel) ? 'place' : 'bounty'); pend = { card: sel, to: 'play' }; sel = null; return render(); }
   if (b.dataset.pile) {
+    Sound.play(pend ? 'take' : 'discard');
     if (pend) return submit({ t: 'act', a: { ...pend, draw: +b.dataset.pile } });
     pend = { card: sel, to: 'discard' }; sel = null; return render();
   }
+});
+// 其餘按鈕共用一般音效；進出房間是開門聲
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('button,input[type=radio]');
+  if (!b || b.matches('#sound,#deck,#undo,[data-card],[data-play],[data-pile]')) return;
+  Sound.play(b.matches('#create,#joinlink,#resume,[value=yes]') ? 'open' : 'ui');
 });
 // 鍵盤操作：等同點按畫面上對應的位置
 addEventListener('keydown', e => {
