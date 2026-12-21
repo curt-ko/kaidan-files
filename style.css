@@ -29,6 +29,15 @@ h1,h2{font-family:"Noto Serif TC","Songti TC",serif;font-weight:900}
 .desk{padding:0 16px max(28px,env(safe-area-inset-bottom));display:grid;justify-items:center;align-items:start}
 .sheet{position:relative;width:min(100%,440px);margin-top:-104px;background:var(--sheet);color:var(--ink);border-radius:0 14px 14px 14px;padding:22px;display:grid;gap:16px;box-shadow:0 14px 30px #0009}
 .sheet::before{content:"";position:absolute;left:0;top:-15px;width:132px;height:16px;background:#e4cb9a;clip-path:polygon(0 0,86% 0,100% 100%,0 100%)}
+/* 檔案夾的兩個標籤：跟朋友玩、跟電腦玩 */
+.sheet:has(.tabs)::before{display:none}
+.tabs{position:absolute;left:0;bottom:calc(100% - 1px);display:flex;gap:4px}
+.tabs button{border-radius:12px 12px 0 0;min-height:44px;padding:6px 16px;background:#a98a55;color:var(--ink);font-weight:700;font-size:16px;white-space:nowrap}
+.tabs [aria-selected=true]{background:#e4cb9a}
+legend{padding:0;font-size:15px;font-weight:700;margin-bottom:4px}
+.levels{grid-template-columns:1fr}
+.levels label{padding:7px 12px}
+.levels b{display:block;font-size:17px;line-height:1.35}.levels small{display:block;font-size:14px;line-height:1.35;font-weight:400}
 .sheet h2{margin:0;font-size:24px;line-height:1.3}
 .sheet p{margin:0}
 label{display:grid;gap:4px;font-size:15px;font-weight:700}
@@ -186,10 +195,11 @@ dialog h2{margin:0 0 8px;font-size:30px;line-height:1.2}dialog h3{margin:16px 0 
   .cases b{display:block;font-size:clamp(13px,1.05vw,16px);line-height:1.8;white-space:nowrap}
   /* 右頁 */
   .sheet{grid-area:1/2/-1/3;width:auto;margin:0;align-content:center;border-radius:0 14px 14px 0;padding:clamp(22px,3.6dvh,36px) var(--pad);box-shadow:inset 26px 0 26px -22px #5a431c66,0 24px 60px #0a181bb3}
+  .tabs{left:auto;right:34px}
   .sheet::before{left:auto;right:34px;top:-21px;width:190px;height:22px;clip-path:polygon(12% 0,88% 0,100% 100%,0 100%)}
 }
 @media(min-width:860px) and (min-height:600px){.cases{display:grid}}
-@media(min-width:860px) and (min-height:521px) and (max-height:620px){.lobby{padding-block:38px 14px}.sheet{gap:12px;padding-block:18px}}
+@media(min-width:860px) and (min-height:521px) and (max-height:620px){.tabs button{min-height:36px}.levels{grid-template-columns:repeat(3,1fr)}.levels small{display:none}.lobby{padding-block:38px 14px}.sheet{gap:12px;padding-block:18px}}
 @media(min-width:1600px) and (min-height:860px){
   .lobby{--w:min(1400px,84vw);--pad:58px}.lobby h1{font-size:min(152px,15dvh)}.glass p{font-size:27px;padding-top:calc(min(152px,15dvh)*.27)}
   .sheet{gap:20px;font-size:19px}.sheet h2{font-size:28px}.sheet label{font-size:17px}.sheet fieldset label{font-size:19px;min-height:56px}
@@ -243,6 +253,11 @@ dialog h2{margin:0 0 8px;font-size:30px;line-height:1.2}dialog h3{margin:16px 0 
 /* ---- 對手出牌的效果 ---- */
 #fx{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
 #fx>.card,#fx>.ring{position:absolute;left:0;top:0;will-change:transform}
+/* 自己抽到的牌：兩面，翻過來才看到內容 */
+#fx .drawn{position:absolute;left:0;top:0;display:block;padding:0;perspective:900px;will-change:transform}
+.drawn .flip{width:100%;height:100%;transform-style:preserve-3d}
+.drawn .flip .card{position:absolute;inset:0;margin:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 0 0 3px var(--lamp),0 12px 28px #000a}
+#fx .drawn .back{transform:rotateY(180deg)}
 #fx .fly{box-shadow:0 0 0 3px var(--lamp),0 14px 34px #000b}
 #fx .back{background:url(img/back.webp) center/cover,#7d1a22;box-shadow:0 0 0 3px var(--text),0 10px 24px #000a}
 #fx .ring{width:var(--cw);height:var(--ch);border-radius:9px;border:5px solid var(--lamp)}

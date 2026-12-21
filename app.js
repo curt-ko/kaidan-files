@@ -1,4 +1,5 @@
 // 畫面與對局流程。開房的裝置是「主持端」，保有完整牌局；加入的裝置只收到自己看得到的部分。
+// 跟電腦玩（role 是 solo）時不連線，由 bot.js 代替對手出牌。
 {
 const E = Engine, $ = s => document.querySelector(s), app = $('#app');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -13,6 +14,7 @@ let S = null;      // 房間：{ role, code, id, name, opp, rounds, guest?, game
 let net = null, view = null, session = 0;
 let moves = [], movesKey = '';
 let sel = null, pend = null, sending = null, fresh = null, seenAt = 0, wasOn = false, notice = '';
+let own = null;                          // 自己剛抽的牌正在飛進手牌
 let fx = null, quiet = null;            // 對手動作的動畫；玩家已經動手的那一手（不再跳提示）
 let pressed = false, dirty = false;      // 手指或滑鼠按著時先不重畫，免得點擊落空
 
@@ -30,25 +32,39 @@ const wall = `<ul class="cases" aria-label="五個調查地點">${E.PLACES.map((
 const cover = `${Art.hall}<h1><span>怪談</span><span>檔案調查</span></h1>`;
 new Image().src = 'img/back.webp'; // 先載入牌背，對手第一次抽牌時才不會空白
 const motto = '<span>兩名調查員，</span><span>五個不該去的地方</span>';
+const roundPick = '<fieldset id="rounds"><label><input type="radio" name="r" id="r3" value="3" checked>三局定勝負</label><label><input type="radio" name="r" id="r1" value="1">只玩一局</label></fieldset>';
 function home(code = '') {
   document.body.className = ''; document.title = '怪談檔案調查';
-  const old = store.get('room3');
-  app.innerHTML = `<div class="lobby"><header class="glass">${cover}<p>${motto}</p></header>
-  <div class="desk">${wall}<section class="sheet">
-    <label>調查員名字<input type="text" id="name" maxlength="12" autocomplete="nickname" value="${esc(store.get('name') || '')}" placeholder="調查員"></label>
-    ${code ? `<h2>有人邀你進房 <span class="num">${code}</span></h2><button class="main" id="joinlink">${Icons.DoorOpen}加入調查</button><button class="link" id="nolink">改成自己開房</button>` : `
-    <fieldset id="rounds"><label><input type="radio" name="r" id="r3" value="3" checked>三局定勝負</label><label><input type="radio" name="r" id="r1" value="1">只玩一局</label></fieldset>
+  const old = store.get('room3'), solo = store.get('solo'), bot = !code && store.get('mode') === 'bot', lv = store.get('level') ?? 1;
+  const going = solo?.game && solo.game.phase !== 'matchEnd';
+  const nameBox = `<label>調查員名字<input type="text" id="name" maxlength="12" autocomplete="nickname" value="${esc(store.get('name') || '')}" placeholder="調查員"></label>`;
+  const invited = () => `${nameBox}<h2>有人邀你進房 <span class="num">${code}</span></h2><button class="main" id="joinlink">${Icons.DoorOpen}加入調查</button><button class="link" id="nolink">改成自己開房</button>`;
+  const withFriend = () => `${nameBox}${roundPick}
     <button class="main" id="create">${Icons.FolderPlus}開新房間</button>
     <form class="joinrow" id="join"><label>朋友給的房號<input type="text" id="code" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button>加入</button></form>
-    ${old ? `<button id="resume">${Icons.FolderOpen}回到房間 ${esc(old.code)}</button>` : ''}`}
+    ${old ? `<button id="resume">${Icons.FolderOpen}回到房間 ${esc(old.code)}</button>` : ''}`;
+  const withBot = () => `<fieldset class="levels"><legend>電腦強度</legend>${Bot.LEVELS.map((l, i) => `<label><input type="radio" name="l" value="${i}" ${i === lv ? 'checked' : ''}><span><b>${l.name}</b><small>${l.about}</small></span></label>`).join('')}</fieldset>${roundPick}
+    <button class="main" id="solo">${Icons.FolderPlus}開始調查</button>
+    ${going ? `<button id="goon">${Icons.FolderOpen}繼續上次：${Bot.LEVELS[solo.level].name}，第 ${solo.game.round} 局</button>` : ''}`;
+  app.innerHTML = `<div class="lobby"><header class="glass">${cover}<p>${motto}</p></header>
+  <div class="desk">${wall}<section class="sheet">
+    ${code ? '' : `<div class="tabs" role="tablist"><button role="tab" id="t-friend" aria-selected="${!bot}">${Icons.Users}跟朋友玩</button><button role="tab" id="t-bot" aria-selected="${bot}">${Icons.Cpu}跟電腦玩</button></div>`}
+    ${code ? invited() : bot ? withBot() : withFriend()}
     <button class="link" id="help">${Icons.BookOpen}怎麼玩</button>
   </section></div></div>`;
   const name = () => { const n = cleanName($('#name').value) || '調查員'; store.set('name', n); return n; };
   const on = (id, f) => { const el = $(id); if (el) el.onclick = f; };
+  const tab = (id, mode) => on(id, () => { if ($('#name')?.value) name(); store.set('mode', mode); home(); $(id).focus(); });
+  tab('#t-friend', 'friend'); tab('#t-bot', 'bot');
   on('#create', () => enter({ role: 'host', code: Net.newCode(), id: Net.newId(), name: name(), rounds: +$('input[name=r]:checked').value }));
   on('#joinlink', () => joinRoom(code, name()));
   on('#nolink', () => { history.replaceState(null, '', location.pathname + location.search); home(); });
   on('#resume', () => { old.name = name(); enter(old); });
+  on('#solo', () => {
+    const level = +$('input[name=l]:checked').value; store.set('level', level);
+    enterSolo({ role: 'solo', code: 'solo', level, opp: Bot.LEVELS[level].who, known: [], game: E.newMatch(+$('input[name=r]:checked').value) });
+  });
+  on('#goon', () => enterSolo(solo));
   on('#help', () => $('#rules').showModal());
   if ($('#join')) $('#join').onsubmit = e => {
     e.preventDefault();
@@ -66,7 +82,7 @@ function joinRoom(code, name) {
 async function enter(room) {
   if (!globalThis.crypto?.subtle) return toast('請用 https 網址開啟，瀏覽器才允許加密連線');
   const mine = ++session;
-  endFx(); S = room; view = null; seenAt = 0; notice = ''; wasOn = false; clearMove();
+  endFx(); endOwn(); S = room; view = null; seenAt = 0; notice = ''; wasOn = false; clearMove();
   save(); history.replaceState(null, '', '#' + S.code);
   if (S.role === 'host' && S.game) view = E.view(S.game, 0);
   render();
@@ -75,9 +91,28 @@ async function enter(room) {
   if (mine !== session) return n.stop();
   net = n; greet();
 }
-function leave() { endFx(); hideTurn(); session++; net?.stop(); net = null; S = null; view = null; history.replaceState(null, '', location.pathname + location.search); home(); }
-const save = () => S && store.set('room3', S);
-const oppOn = () => Date.now() - seenAt < 13000;
+// ---- 跟電腦玩 ----
+function enterSolo(room) {
+  session++; endFx(); endOwn(); net?.stop(); net = null;
+  S = room; view = null; notice = ''; clearMove(); history.replaceState(null, '', '#solo');
+  setView(E.view(S.game, 0)); save(); render(); botTurn();
+}
+function botTurn() {
+  const g = S.game;
+  if (S.role !== 'solo' || g.phase !== 'play' || g.turn !== 1) return;
+  const v = g.v, mine = session;
+  // 只記得玩家公開拿走的牌，跟真人對手看得到的一樣多
+  if (S.knownAt !== v) { S.known = g.last ? Bot.remember(S.known, g.last) : []; S.knownAt = v; save(); }
+  const pause = new Promise(ok => setTimeout(ok, g.last ? 1350 : 1600)); // 等玩家的抽牌動畫演完
+  Promise.all([Bot.think(E.view(g, 1), S.level, S.known), pause]).then(([a]) => {
+    if (mine !== session || g.v !== v) return;
+    if (E.act(g, 1, a)) return toast('電腦出牌出了問題，請重新整理');
+    hostChanged(); render();
+  });
+}
+function leave() { endFx(); endOwn(); hideTurn(); session++; net?.stop(); net = null; S = null; view = null; history.replaceState(null, '', location.pathname + location.search); home(); }
+const save = () => S && store.set(S.role === 'solo' ? 'solo' : 'room3', S);
+const oppOn = () => S.role === 'solo' || Date.now() - seenAt < 13000;
 
 function greet() {
   if (!net || !S) return;
@@ -116,11 +151,11 @@ function receive(m) {
 }
 function hostChanged() {
   if (!view || S.game.v > view.v) setView(E.view(S.game, 0));
-  save(); pushState();
+  save(); pushState(); botTurn();
 }
 function setView(v) {
   const was = view;
-  endFx();
+  endFx(); endOwn();
   fresh = was && v.phase === 'play' && was.round === v.round && was.hand.length
     ? v.hand.find(c => !was.hand.includes(c)) ?? null : null;
   view = v; clearMove();
@@ -134,6 +169,8 @@ function setView(v) {
   if (l && !l.mine && was?.phase === 'play' && was.round === v.round) {
     if (document.hidden || calm.matches) { Sound.play(oppSound(l)); setTimeout(then, 500); }
     else fx = { ...l, then, timers: [], started: false, landed: false, took: false };
+  } else if (l?.mine && was?.phase === 'play' && was.round === v.round && !document.hidden && !calm.matches) {
+    own = { card: v.hand.find(c => !was.hand.includes(c)), from: l.draw, then, timers: [], started: false };
   } else if (!l) { Sound.play('deal'); setTimeout(then, 750); }
   else setTimeout(then, was ? 300 : 0);
 }
@@ -146,18 +183,19 @@ function resultSound(v) {
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const oppSound = l => l.to === 'discard' ? 'oppDiscard' : E.valueOf(l.card) ? 'oppPlay' : 'oppBounty';
 const T = { hold: 220, slam: 640, land: 820, draw: 1040 };
+const mid = el => { const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
+const pileAt = k => mid(app.querySelector(`[data-pile="${k}"] :is(.card,.void)`));
+function fly(html, frames, duration) { // frames：[中心 x, 中心 y, 縮放, 旋轉, 時間點, 曲線, 透明度]
+  const layer = $('#fx');
+  layer.insertAdjacentHTML('beforeend', html);
+  const el = layer.lastElementChild, w = el.offsetWidth / 2, h = el.offsetHeight / 2;
+  el.animate(frames.map(([x, y, scale, rot, offset, easing, opacity = 1]) => ({ transform: `translate(${x - w}px,${y - h}px) rotate(${rot}deg) scale(${scale})`, offset, easing, opacity })), { duration, fill: 'both' });
+  return el;
+}
 function startFx() {
   const f = fx, layer = $('#fx'), board = $('.board').getBoundingClientRect(), c = E.colorOf(f.card);
   f.started = true;
   const at = (ms, fn) => f.timers.push(setTimeout(() => fx === f && fn(), ms));
-  const mid = el => { const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
-  const pileAt = k => mid(app.querySelector(`[data-pile="${k}"] :is(.card,.void)`));
-  const fly = (html, frames, duration) => {
-    layer.insertAdjacentHTML('beforeend', html);
-    const el = layer.lastElementChild, w = el.offsetWidth / 2, h = el.offsetHeight / 2;
-    el.animate(frames.map(([x, y, scale, rot, offset, easing, opacity = 1]) => ({ transform: `translate(${x - w}px,${y - h}px) rotate(${rot}deg) scale(${scale})`, offset, easing, opacity })), { duration, fill: 'both' });
-    return el;
-  };
   const caption = (text, x, y) => { layer.insertAdjacentHTML('beforeend', `<p>${text}</p>`); const p = layer.lastElementChild; const w = p.offsetWidth / 2 + 8; p.style.left = Math.max(w, Math.min(innerWidth - w, x)) + 'px'; p.style.top = y + 'px'; return p; };
 
   const cx = board.left + board.width / 2, ch = app.querySelector('.pile :is(.card,.void)').offsetHeight;
@@ -198,6 +236,30 @@ function endFx() {
   if (!fx) return;
   fx.timers.forEach(clearTimeout); fx = null; $('#fx').replaceChildren();
 }
+// ---- 自己抽牌：從牌庫抽會先翻面，停在手牌上方讓你看清楚，再落進手裡 ----
+function startOwn() {
+  const o = own, slot = app.querySelector('.hand .away');
+  o.started = true;
+  if (!slot) return endOwn();
+  const [x, y] = mid(slot), w = slot.offsetWidth, h = slot.offsetHeight, deck = o.from === 'deck';
+  const [sx, sy] = deck ? mid($('#deck')) : pileAt(o.from), k = Math.min(1.7, 190 / h);
+  const px = Math.max(w * k / 2 + 10, Math.min(innerWidth - w * k / 2 - 10, x + (sx - x) * 0.2)), py = y - h * (0.62 + k / 2);
+  const size = `style="width:${w}px;height:${h}px"`, ms = deck ? 980 : 860;
+  o.el = fly(`<div class="hand drawn" ${size}><div class="flip"><div class="card k${E.colorOf(o.card)}" ${size}>${face(o.card)}</div>${deck ? `<div class="card back" ${size}></div>` : ''}</div></div>`, deck ? [
+    [sx, sy, 0.5, 0, 0, 'ease-out', 0], [sx, sy - h * 0.55, 0.85, -7, 0.17, 'cubic-bezier(.3,0,.2,1)'],
+    [px, py, k, 3, 0.5, 'linear'], [px, py, k * 1.03, 1, 0.76, 'cubic-bezier(.6,0,.8,.6)'], [x, y, 1, 0, 1, 'linear']] : [
+    [sx, sy, app.querySelector('.pile :is(.card,.void)').offsetHeight / h, 0, 0, 'cubic-bezier(.3,0,.2,1)'],
+    [px, py, k, 4, 0.42, 'linear'], [px, py, k * 1.03, 2, 0.72, 'cubic-bezier(.6,0,.8,.6)'], [x, y, 1, 0, 1, 'linear']], ms);
+  if (deck) o.el.firstChild.animate([{ transform: 'rotateY(180deg)', offset: 0 }, { transform: 'rotateY(180deg)', offset: 0.2, easing: 'ease-in-out' }, { transform: 'none', offset: 0.5 }, { transform: 'none', offset: 1 }], { duration: ms, fill: 'both' });
+  o.timers.push(setTimeout(() => {
+    if (own !== o) return;
+    endOwn(); Sound.play('got'); render();
+    app.querySelector(`[data-card="${o.card}"]`)?.animate([{ transform: 'none' }, { transform: 'translateY(7px)', offset: 0.35 }, { transform: 'none' }], 220);
+    o.then();
+  }, ms));
+}
+function endOwn() { if (!own) return; own.timers.forEach(clearTimeout); own.el?.remove(); own = null; }
+
 // 輪到自己：聲音、震動，加上畫面中央的眼睛
 let turnT;
 function myTurnStarts() {
@@ -212,7 +274,8 @@ function hideTurn() { clearTimeout(turnT); $('#turn').classList.remove('on'); $(
 function clearMove() { sel = null; pend = null; sending = null; }
 
 function submit(msg) {
-  if (S.role === 'host') {
+  if (S.role !== 'guest') {
+    if (msg.t === 'next') S.known = [];
     const err = msg.t === 'act' ? E.act(S.game, 0, msg.a) : E.next(S.game);
     if (err) { clearMove(); toast(err); } else hostChanged();
   } else {
@@ -300,23 +363,25 @@ function table() {
       ${d.length ? card(top, pin ? 'pend' : hot ? 'new' : '') : `<div class="void">${scene(c)}</div>`}
       ${d.length > 1 ? `<span class="cnt num">${d.length}</span>` : ''}<b>${!ok ? E.PLACES[c] : drawing ? '拿這張' : '丟掉'}</b></button>`;
   };
+  const linked = S.role === 'solo' || net?.online;
   const five = f => [0, 1, 2, 3, 4].map(f).join('');
-  const msg = sending ? '送出中…' : fx ? `${esc(S.opp)}出牌中…` : !my ? (oppOn() ? `等${esc(S.opp)}出牌` : `${esc(S.opp)}離線了，回來會自動接上`) : drawing ? '再抽一張<span class="more">：牌庫，或亮起的棄置區</span>' : picking ? '放進檔案，或丟到棄置區' : '輪到你，選一張手牌';
+  const msg = sending ? '送出中…' : fx ? `${esc(S.opp)}出牌中…` : !my ? (S.role === 'solo' ? `${esc(S.opp)}思考中…` : oppOn() ? `等${esc(S.opp)}出牌` : `${esc(S.opp)}離線了，回來會自動接上`) : drawing ? '再抽一張<span class="more">：牌庫，或亮起的棄置區</span>' : picking ? '放進檔案，或丟到棄置區' : '輪到你，選一張手牌';
   const live = p => E.sum(v.totals[p]) + (v.phase === 'play' ? E.scoreAll(v.exp[p].map(r => r.filter(i => i !== hid))) : 0);
   app.innerHTML = `<div class="table ${my ? 'mine' : ''}">
     <div class="bar"><div class="who"><span class="dot ${oppOn() ? 'on' : ''}" role="img" aria-label="${oppOn() ? '對手在線上' : '對手離線'}"></span><span class="nm">${esc(S.opp || '對手')}</span><b class="num">${signed(live(1))}</b></div>
       <div class="you"><span class="nm">你</span><b class="num">${signed(live(0))}</b></div>${v.rounds > 1 ? `<span class="rd" aria-label="第 ${v.round} 局，共 ${v.rounds} 局"><i>第 </i>${v.round}/${v.rounds}<i> 局</i></span>` : ''}
-      <button id="sound" aria-label="音效" aria-pressed="${Sound.on}" title="${Sound.on ? '關閉音效' : '開啟音效'}">${Sound.on ? Icons.Volume : Icons.VolumeOff}<span class="lbl">${Sound.on ? '聲音開' : '聲音關'}</span></button><button id="help" aria-label="規則" title="規則">${Icons.BookOpen}<span class="lbl">規則</span></button><button id="exit" aria-label="離開房間" title="離開房間">${Icons.LogOut}<span class="lbl">離開</span></button></div>
+      <button id="sound" aria-label="音效" aria-pressed="${Sound.on}" title="${Sound.on ? '關閉音效' : '開啟音效'}">${Sound.on ? Icons.Volume : Icons.VolumeOff}<span class="lbl">${Sound.on ? '聲音開' : '聲音關'}</span></button><button id="help" aria-label="規則" title="規則">${Icons.BookOpen}<span class="lbl">規則</span></button><button id="exit" aria-label="離開" title="離開">${Icons.LogOut}<span class="lbl">離開</span></button></div>
     <div class="board">${five(c => lane(1, c))}${five(pile)}${five(c => lane(0, c))}</div>
     <aside class="log"><h2>調查紀錄</h2>${moves.length ? `<ol>${moves.map(m => `<li class="k${E.colorOf(m.card)}"><span class="sw">${E.valueOf(m.card) || '懸'}</span><span>${moveText(m)}</span></li>`).join('')}</ol>` : '<p>還沒有人出牌</p>'}
       <p class="keys"><span><kbd>1</kbd>–<kbd>8</kbd> 選左起第幾張</span> <span><kbd>↑</kbd> 放進檔案</span> <span><kbd>↓</kbd> 丟掉</span> <span><kbd>Enter</kbd> 抽牌庫</span> <span><kbd>Esc</kbd> 收回</span></p></aside>
-    <div class="act"><p>${msg}<small class="${net?.online ? '' : 'lost'}">${net?.online ? moveText(v.last) : Icons.WifiOff + '網路中斷，正在重新連線…'}</small></p>
+    <div class="act"><p>${msg}<small class="${linked ? '' : 'lost'}">${linked ? moveText(v.last) : Icons.WifiOff + '網路中斷，正在重新連線…'}</small></p>
       ${pend && !sending ? `<button class="undo" id="undo">${Icons.Undo}收回</button>` : ''}
       <button class="deck ${drawing ? 'go' : ''} ${v.deck <= 8 ? 'low' : ''}" id="deck" ${drawing ? '' : 'disabled'} aria-label="牌庫剩 ${v.deck} 張">${Icons.Layers}牌庫 <span class="num">${v.deck}</span></button></div>
-    <div class="hand">${sortHand(v.hand).filter(i => !pend || i !== pend.card).map(i => `<button class="card k${E.colorOf(i)} ${i === sel ? 'sel' : ''} ${i === fresh ? 'new' : ''}" data-card="${i}" aria-pressed="${i === sel}" aria-label="${cardName(i)}">${face(i)}</button>`).join('')}</div>
-  </div>${v.phase === 'play' || fx ? '' : result()}`;
+    <div class="hand">${sortHand(v.hand).filter(i => !pend || i !== pend.card).map(i => `<button class="card k${E.colorOf(i)} ${i === sel ? 'sel' : ''} ${own?.card === i ? 'away' : i === fresh ? 'new' : ''}" data-card="${i}" aria-pressed="${i === sel}" aria-label="${cardName(i)}">${face(i)}</button>`).join('')}</div>
+  </div>${v.phase === 'play' || fx || own ? '' : result()}`;
   if (focusKey) app.querySelector(focusKey)?.focus({ preventScroll: true });
   if (fx && !fx.started) startFx();
+  if (own && !own.started) startOwn();
 }
 function result() {
   const v = view, [me, op] = v.totals.map(E.sum), done = v.phase === 'matchEnd', n = v.totals[0].length - 1;
@@ -328,7 +393,7 @@ function result() {
     <table><thead><tr><th></th><th scope="col">你</th><th scope="col">${who}</th></tr></thead><tbody>
     ${E.PLACES.map((p, c) => row(`<span class="sw k${c}">${Icons[Art.ICON[c]]}</span>${p}`, pts(0, c), pts(1, c))).join('')}
     ${v.rounds > 1 ? row('這一局', signed(a), signed(b)) : ''}${row('總分', signed(me), signed(op), 'sum')}</tbody></table>
-    <button class="main" id="next" ${sending ? 'disabled' : ''}>${sending ? '準備中…' : done ? '再來一場' : '開始下一局'}</button><button class="link" id="exit2">離開房間</button></section></div>`;
+    <button class="main" id="next" ${sending ? 'disabled' : ''}>${sending ? '準備中…' : done ? '再來一場' : '開始下一局'}</button><button class="link" id="exit2">離開</button></section></div>`;
 }
 
 app.addEventListener('click', e => {
@@ -360,7 +425,7 @@ app.addEventListener('click', e => {
 document.addEventListener('click', e => {
   const b = e.target.closest?.('button,input[type=radio]');
   if (!b || b.matches('#sound,#deck,#undo,[data-card],[data-play],[data-pile]')) return;
-  Sound.play(b.matches('#create,#joinlink,#resume,[value=yes]') ? 'open' : 'ui');
+  Sound.play(b.matches('#create,#joinlink,#resume,#solo,#goon,[value=yes]') ? 'open' : 'ui');
 });
 // 鍵盤操作：等同點按畫面上對應的位置
 addEventListener('keydown', e => {
@@ -379,7 +444,8 @@ $('#leave').addEventListener('close', e => { if (e.target.returnValue === 'yes')
 // ---- 開始：網址帶房號就直接加入；重新整理會自動回到原本的房間 ----
 function boot() {
   const code = Net.cleanCode(location.hash.slice(1)), old = store.get('room3');
-  if (code.length === 6 && old && old.code === code) enter(old);
+  if (location.hash === '#solo' && store.get('solo')?.game) enterSolo(store.get('solo'));
+  else if (code.length === 6 && old && old.code === code) enter(old);
   else home(code.length === 6 ? code : '');
 }
 addEventListener('hashchange', () => { const c = Net.cleanCode(location.hash.slice(1)); if (c.length === 6 && (!S || S.code !== c)) { session++; net?.stop(); net = null; S = null; view = null; boot(); } });
