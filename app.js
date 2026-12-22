@@ -74,44 +74,50 @@ let toastT;
 function toast(t, sound = 'error') { Sound.play(sound); const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => { el.classList.remove('on'); toastT = setTimeout(() => { el.textContent = ''; }, 250); }, 2600); }
 
 // ---- 首頁 ----
-// 電腦版標題下方的五個地點
-const wall = () => `<ul class="cases" aria-label="${W.placesLabel}">${W.places.map((p, c) => `<li class="k${c}">${scene(c)}<b>${p}</b></li>`).join('')}</ul>`;
-const cover = () => `<header class="glass">${Art.hall}<h1>${W.cover}</h1><p>${W.motto}</p>${wall()}</header>`;
+// 電腦版右邊的一手牌：五個地點各一張，數字越大眼睛越開
+const fan = () => `<div class="fan" aria-hidden="true">${[4, 19, 34, 49, 64].map(id => card(id)).join('')}</div>`;
+const cover = () => `<header class="glass">${Art.hall}<div class="title"><h1>${W.cover}</h1><p>${W.motto}</p></div>${fan()}</header>`;
 new Image().src = 'img/back.webp'; // 先載入牌背，對手第一次抽牌時才不會空白
-const roundPick = () => `<fieldset id="rounds"><label><input type="radio" name="r" id="r3" value="3" ${store.get('rounds') === 1 ? '' : 'checked'}>${W.three}</label><label><input type="radio" name="r" id="r1" value="1" ${store.get('rounds') === 1 ? 'checked' : ''}>${W.one}</label></fieldset>`;
+// 跟朋友、跟電腦各有一組局數（電腦版會同時出現），選了哪邊兩邊都一樣
+const rounds = () => store.get('rounds') === 1 ? 1 : 3;
+const roundPick = k => `<fieldset class="rounds">${[3, 1].map(n => `<label><input type="radio" name="${k}" id="${k}${n}" value="${n}" ${rounds() === n ? 'checked' : ''}>${n === 3 ? W.three : W.one}</label>`).join('')}</fieldset>`;
 let invite = ''; // 目前首頁是不是邀請連結打開的
 function home(code = '') {
   invite = code; document.body.className = ''; document.title = W.title;
   const old = store.get('room3'), solo = store.get('solo'), bot = !code && store.get('mode') === 'bot', lv = store.get('level') ?? 1;
   const going = solo?.game && solo.game.phase !== 'matchEnd';
   const nameBox = `<label>${W.yourName}<input type="text" id="name" maxlength="12" autocomplete="nickname" value="${esc(plain(store.get('name')))}" placeholder="${W.investigator}"></label>`;
-  const invited = () => `${nameBox}<h2>${W.invited} <span class="num">${code}</span></h2><button class="main" id="joinlink">${W.joinInvite}</button><button class="link" id="nolink">${W.ownRoom}</button>`;
-  const withFriend = () => `${nameBox}${roundPick()}
-    <button class="main" id="create">${W.create}</button>
-    <form class="joinrow" id="join"><label>${W.friendCode}<input type="text" id="code" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button>${W.join}</button></form>
-    ${old ? `<button id="resume">${W.backTo(esc(old.code))}</button>` : ''}`;
-  const withBot = () => `<fieldset class="levels"><legend>${W.level}</legend>${W.levels.map((l, i) => `<label${i === 3 ? ' class="hell"' : ''}><input type="radio" name="l" value="${i}" ${i === lv ? 'checked' : ''}><span><b>${l.name}</b><small>${l.about}</small></span>${i === 3 ? Art.eye(1) + Art.eye(10) : ''}</label>`).join('')}</fieldset>${roundPick()}
-    ${going ? `<div class="pair"><button class="main" id="goon" aria-label="${W.resumeLabel(W.levels[solo.level].name, solo.game.round)}">${W.resume(solo.game.round)}</button><button id="solo">${W.restart}</button></div>` : `<button class="main" id="solo">${W.start}</button>`}`;
+  const invited = () => `<div class="modes invite">${nameBox}<h2>${W.invited} <span class="num">${code}</span></h2><button class="main" id="joinlink">${W.joinInvite}</button><button class="link" id="nolink">${W.ownRoom}</button></div>`;
+  const withFriend = () => `<h2>${W.friendHead}</h2>${nameBox}
+    <div class="open">${roundPick('r')}<button class="main" id="create">${W.create}</button></div>
+    <div class="enter"><form class="joinrow" id="join"><label>${W.friendCode}<input type="text" id="code" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button>${W.join}</button></form>
+    ${old ? `<button id="resume">${W.backTo(esc(old.code))}</button>` : ''}</div>`;
+  const withBot = () => `<h2>${W.botHead}</h2><fieldset class="levels"><legend>${W.level}</legend>${W.levels.map((l, i) => `<label${i === 3 ? ' class="hell"' : ''}><input type="radio" name="l" value="${i}" ${i === lv ? 'checked' : ''}><span><b>${l.name}</b><small>${l.about}</small></span>${i === 3 ? Art.eye(1) + Art.eye(10) : ''}</label>`).join('')}</fieldset>
+    <div class="open">${roundPick('rb')}${going ? `<div class="pair"><button class="main" id="goon" aria-label="${W.resumeLabel(W.levels[solo.level].name, solo.game.round)}">${W.resume(solo.game.round)}</button><button id="solo">${W.restart}</button></div>` : `<button class="main" id="solo">${W.start}</button>`}</div>`;
+  // 手機用分頁一次看一邊；電腦版夠寬，兩邊同時攤開（版面都在 style.css）
   app.innerHTML = `<div class="lobby">${switcher()}${cover()}
-  <div class="desk"><section class="sheet"><div class="top">
+  <div class="desk home"><section class="sheet"><div class="top">
     ${code ? '' : `<div class="tabs" role="tablist"><button role="tab" id="t-friend" aria-selected="${!bot}">${W.friendTab}</button><button role="tab" id="t-bot" aria-selected="${bot}">${W.botTab}</button></div>`}
     <button class="help" id="help">${Icons.BookOpen}${W.rules}</button></div>
     <button class="learn" id="learn"><span class="mini" aria-hidden="true">${[30, 33, 37].map(id => card(id)).join('')}</span><span><b>${W.learn}</b><small>${W.learnSub}</small></span></button>
-    ${code ? invited() : bot ? withBot() : withFriend()}
+    ${code ? invited() : `<div class="modes"><div class="mode ${bot ? '' : 'off'}">${withBot()}</div><div class="mode ${bot ? 'off' : ''}">${withFriend()}</div></div>`}
   </section></div></div>`;
   const name = () => { const n = plain(cleanName($('#name').value)); store.set('name', n); return n; };
   // 局數和強度一選就記住，切換分頁或打完回來都還在
-  for (const i of app.querySelectorAll('[name=r],[name=l]')) i.onchange = () => store.set(i.name === 'r' ? 'rounds' : 'level', +i.value);
+  for (const i of app.querySelectorAll('.rounds input,.levels input')) i.onchange = () => {
+    store.set(i.name === 'l' ? 'level' : 'rounds', +i.value);
+    if (i.name !== 'l') for (const x of app.querySelectorAll(`.rounds [value="${i.value}"]`)) x.checked = true;
+  };
   const on = (id, f) => { const el = $(id); if (el) el.onclick = f; };
   const tab = (id, mode) => on(id, () => { if ($('#name')?.value) name(); store.set('mode', mode); home(); $(id).focus(); });
   tab('#t-friend', 'friend'); tab('#t-bot', 'bot');
-  on('#create', () => enter({ role: 'host', code: Net.newCode(), id: Net.newId(), name: name(), rounds: +$('input[name=r]:checked').value }));
+  on('#create', () => enter({ role: 'host', code: Net.newCode(), id: Net.newId(), name: name(), rounds: +$('[name=r]:checked').value }));
   on('#joinlink', () => joinRoom(code, name()));
   on('#nolink', () => { history.replaceState(null, '', location.pathname + location.search); home(); });
   on('#resume', () => { old.name = name(); enter(old); });
   on('#solo', () => {
     const level = +$('input[name=l]:checked').value;
-    enterSolo({ role: 'solo', code: 'solo', level, known: [], game: E.newMatch(+$('input[name=r]:checked').value) });
+    enterSolo({ role: 'solo', code: 'solo', level, known: [], game: E.newMatch(+$('[name=rb]:checked').value) });
   });
   on('#goon', () => enterSolo(solo));
   on('#learn', () => { if ($('#name')?.value) name(); learn(code); });
@@ -383,11 +389,17 @@ function render() {
   const link = location.origin + location.pathname + '#' + S.code, up = net?.online;
   // 等太久：中繼站上有一天內的字條，或以前連上過，代表房間是真的、只是房主不在；沒有就多半是房號打錯
   const stuck = late && up && !notice && S.role === 'guest', away = stuck && (S.met || Date.now() - noted < 864e5), lost = stuck && !away, cut = down && !up;
-  app.innerHTML = `<div class="lobby">${switcher()}${cover()}<div class="desk"><section class="sheet">
-    ${cut ? `<h2>${W.noNet}</h2><p>${W.noNetWhy}${S.role === 'guest' ? `</p><p>${W.unchecked(esc(S.code))}` : ''}</p><button class="main" id="again">${W.retry}</button>` : S.role === 'host' ? `<h2>${ownRoom ? W.mine : W.sendCode}</h2>${ownRoom ? `<p>${W.mineWhy}</p>` : ''}<div class="roomcode num">${S.code}</div><div class="qr"></div>
-      <button class="main" id="share">${navigator.share ? Icons.Share + W.share : Icons.Copy + W.copy}</button>` : `<h2>${lost ? W.noRoom : away ? W.hostAway : W.joining} <span class="num">${esc(S.code)}</span></h2>`}
-    ${cut ? '' : lost ? `<p>${W.noRoomWhy}</p><button class="main" id="retype">${W.retype}</button>` : `${away ? `<p>${W.hostAwayWhy}</p>` : ''}<p class="wait"><span class="dot ${up ? 'on' : ''}"></span>${notice === 'full' ? W.roomFull : !up ? W.connecting : S.role === 'host' ? W.waitGuest : away ? W.waitAway : W.waitHost}</p>`}
-    <button class="link" id="back">${W.goHome}</button></section></div></div>`;
+  // 左邊說明狀況，右邊是能按的（電腦版橫排，手機照順序往下）
+  const host = S.role === 'host', code = `<span class="num">${esc(S.code)}</span>`;
+  const status = notice === 'full' ? W.roomFull : !up ? W.connecting : host ? W.waitGuest : away ? W.waitAway : W.waitHost;
+  const say = cut ? `<h2>${W.noNet}</h2><p>${W.noNetWhy}</p>${host ? '' : `<p>${W.unchecked(esc(S.code))}</p>`}`
+    : host ? `<h2>${ownRoom ? W.mine : W.sendCode}</h2>${ownRoom ? `<p>${W.mineWhy}</p>` : ''}<div class="roomcode num">${S.code}</div>`
+    : lost ? `<h2>${W.noRoom} ${code}</h2><p>${W.noRoomWhy}</p>`
+    : `<h2>${away ? W.hostAway : W.joining} ${code}</h2>${away ? `<p>${W.hostAwayWhy}</p>` : ''}`;
+  const act = cut ? `<button class="main" id="again">${W.retry}</button>` : lost ? `<button class="main" id="retype">${W.retype}</button>`
+    : `${host ? `<button class="main" id="share">${navigator.share ? Icons.Share + W.share : Icons.Copy + W.copy}</button>` : ''}<p class="wait"><span class="dot ${up ? 'on' : ''}"></span>${status}</p>`;
+  app.innerHTML = `<div class="lobby">${switcher()}${cover()}<div class="desk"><section class="sheet room"><div class="say">${say}</div>
+    ${host && !cut ? '<div class="qr"></div>' : ''}<div class="do">${act}<button class="link" id="back">${W.goHome}</button></div></section></div></div>`;
   $('#back').onclick = leave;
   if (cut) { $('#again').onclick = () => enter(S, ownRoom); return; }
   if (lost) $('#retype').onclick = () => { const c = S.code; store.set('mode', 'friend'); leave(); $('#code').value = c; $('#code').select(); };

@@ -14,7 +14,6 @@
 
     // 地點與牌
     places: [['地下鐵', '廢棄醫院', '深夜廣播', '山林禁區', '舊戲院'], ['Subway', 'Hospital', 'Radio', 'Woods', 'Theater']],
-    placesLabel: ['五個調查地點', 'The five places'],
     pact: ['懸賞協議', 'Pact'],
     pactFace: ['懸賞', 'Pact'],
     pactMark: ['懸', 'P'],
@@ -38,6 +37,8 @@
     yourName: ['調查員名字', 'Your name'],
     friendTab: ['跟朋友玩', 'Friend'],
     botTab: ['跟電腦玩', 'Computer'],
+    friendHead: ['跟朋友玩', 'Play a friend'],
+    botHead: ['跟電腦玩', 'Play the computer'],
     rules: ['規則', 'Rules'],
     learn: ['新手教學', 'Tutorial'],
     learnSub: ['第一次玩？跟著打一局就會', 'New here? Learn as you play'],

@@ -2,7 +2,7 @@
 {
 const ICON = ['Train', 'Hospital', 'RadioReceiver', 'TreePine', 'FilmReel'];
 
-// 地點照片。用在首頁的案件照片與空的棄置區
+// 地點照片。用在空的棄置區
 const scene = c => `<img class="scene" src="img/place${c}.webp" alt="" draggable="false">`;
 
 // 眼睛：異常指數 1 完全閉著，10 完全睜開並充血

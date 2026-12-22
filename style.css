@@ -23,7 +23,7 @@ h1,h2,h3{font-weight:900}
 h2:focus{outline:0}
 p,li,h2{text-wrap:pretty}
 .link{background:none;text-decoration:underline;text-underline-offset:4px;font-weight:500}
-.cases,.log,.lbl,.hands{display:none}
+.fan,.log,.lbl,.hands,.mode.off,.mode>h2{display:none}
 
 /* 首頁與等待室：上面是玻璃後的人影，往下暗成夜色，標題與按鈕直接放在夜色上 */
 .lobby{--top:clamp(144px,100dvh - 497px,58dvh);--edge:max(20px,(100vw - 460px)/2);position:relative;isolation:isolate;overflow:hidden;min-height:100dvh;display:grid;grid-template-rows:var(--top) 1fr}
@@ -32,8 +32,8 @@ p,li,h2{text-wrap:pretty}
 .lobby h1{margin:0;font-size:calc((min(100vw,500px) - 40px)/var(--em)*.8);line-height:1.12;white-space:nowrap}
 .glass p{margin:0;color:var(--soft);font-size:min(16px,calc((100vw - var(--edge)*2)/20.2))}.glass p span{display:inline-block}
 .desk{position:relative;z-index:1;padding:0 var(--edge) max(12px,env(safe-area-inset-bottom))}
-.sheet{display:grid;gap:12px}
-.sheet h2{margin:0;font-size:23px;line-height:1.35}.sheet>h2:first-child{padding-top:10px}
+.sheet,.mode,.invite{display:grid;gap:12px}.open,.enter,.say,.do{display:contents}
+.sheet h2{margin:0;font-size:23px;line-height:1.35}.say h2{padding-top:10px}
 .sheet p{margin:0}
 .top{display:flex;align-items:center;gap:22px;box-shadow:inset 0 -1px var(--raise)}
 .tabs{display:flex;gap:22px}
@@ -58,7 +58,7 @@ fieldset label{position:relative;display:flex;align-items:center;min-height:48px
 fieldset input{position:absolute;opacity:0;width:1px;height:1px}
 fieldset label:has(:checked){background:var(--raise);color:var(--fog);font-weight:800;box-shadow:inset 0 0 0 2px var(--fog)}
 fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3px}
-#rounds label{justify-content:center;white-space:nowrap}
+.rounds label{justify-content:center;white-space:nowrap}
 .levels{grid-template-columns:1fr;gap:6px}
 .levels label{min-height:46px;padding:5px 14px}
 .levels span{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px}
@@ -80,34 +80,75 @@ fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3
 .dot.on{background:var(--fog);border-color:var(--fog)}
 .wait .dot{animation:pulse 1.4s infinite alternate}
 @keyframes pulse{to{opacity:.35}}
-@media(max-width:350px){.lobby{--edge:14px}.sheet .learn{gap:10px;padding-inline:12px}.lobby h1{font-size:calc((100vw - 28px)/var(--em)*.8)}.top,.tabs{gap:14px}.tabs button,.help{font-size:16px}.levels small{font-size:14px}.levels label{padding-inline:10px}.hell .eye{display:none}#rounds label{padding:0 6px;font-size:15px}}
+@media(max-width:350px){.lobby{--edge:14px}.sheet .learn{gap:10px;padding-inline:12px}.lobby h1{font-size:calc((100vw - 28px)/var(--em)*.8)}.top,.tabs{gap:14px}.tabs button,.help{font-size:16px}.levels small{font-size:14px}.levels label{padding-inline:10px}.hell .eye{display:none}.rounds label{padding:0 6px;font-size:15px}}
 @media(max-height:680px) and (max-width:599px){.lobby>.lang{top:max(8px,env(safe-area-inset-top))}}
-/* 橫放手機與電腦：同一張海報，照片在左、按鈕在右 */
-@media(min-width:600px) and (max-height:520px),(min-width:860px) and (min-height:521px){
+/* 橫放手機：照片在左、按鈕在右 */
+@media(min-width:600px) and (max-height:520px){
   .lobby{--side:clamp(330px,32vw,500px);--edge:clamp(20px,4vw,72px);grid-template:minmax(100dvh,auto)/minmax(0,1fr) calc(var(--side) + var(--edge)*2)}
   .glass{position:sticky;top:0;height:100dvh;padding:0 0 clamp(16px,6dvh,60px) var(--edge)}
   .hall{width:calc(100% + 90px);height:100%;-webkit-mask:linear-gradient(90deg,#000 62%,#0000),linear-gradient(#000 30%,#0009 60%,#0000);mask:linear-gradient(90deg,#000 62%,#0000),linear-gradient(#000 30%,#0009 60%,#0000);-webkit-mask-composite:source-in;mask-composite:intersect}
   .lobby h1{font-size:min((100vw - var(--side) - var(--edge)*3)/var(--em),clamp(38px,5.4vw,92px))}
   .glass p{font-size:clamp(15px,1.5vw,22px)}
   .desk{display:grid;align-items:center;padding-block:clamp(8px,3dvh,40px)}
+  .lobby>.lang{right:auto;left:var(--edge)}
 }
-@media(min-width:600px) and (max-height:520px),(min-width:860px) and (max-height:640px){.lobby>.lang{right:auto;left:var(--edge)}}
 @media(min-width:600px) and (max-height:520px){
-  .sheet{gap:8px}.top{margin-top:-4px}.learn small{display:none}.sheet .learn{min-height:46px;padding-block:4px}.mini{--cw:25px;--ch:34px}.mini .card .n{font-size:14px;line-height:15px}
+  .sheet,.mode,.invite{gap:8px}.top{margin-top:-4px}.learn small{display:none}.sheet .learn{min-height:46px;padding-block:4px}.mini{--cw:25px;--ch:34px}.mini .card .n{font-size:14px;line-height:15px}
   .sheet label:has(input[type=text]){grid-template-columns:auto 1fr;align-items:center;gap:12px}
   .levels{grid-template-columns:1fr 1fr}.levels small,.hell .eye{display:none}legend{display:none}
   .sheet button,.sheet fieldset label,.sheet input[type=text]{min-height:44px}
   .qr{width:124px;height:124px}.roomcode{font-size:44px}
 }
+/* 電腦：照片鋪滿整個視窗，右上角是工具列；標題與教學在左、一手牌在右，下面橫著攤開兩種玩法 */
 @media(min-width:860px) and (min-height:521px){
-  .sheet{gap:clamp(9px,2dvh,16px)}.top{margin-bottom:4px}.learn{min-height:68px}
-  .hands{display:block;position:absolute;inset:0 -90px 0 0;z-index:-1;pointer-events:none;-webkit-mask:linear-gradient(90deg,#000 70%,#0000 97%),linear-gradient(#000 45%,#0000 80%);mask:linear-gradient(90deg,#000 70%,#0000 97%),linear-gradient(#000 45%,#0000 80%);-webkit-mask-composite:source-in;mask-composite:intersect}
+  .lobby{--edge:max(clamp(28px,5vw,96px),(100vw - 1640px)/2);grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr) auto auto;column-gap:10px;padding:clamp(12px,2.4dvh,26px) var(--edge) clamp(18px,4dvh,48px)}
+  .hall{--dusk:linear-gradient(#000 calc(45dvh - 135px),#0000 calc(100dvh - 235px));height:max(100dvh - 235px,46vw);-webkit-mask:var(--dusk);mask:var(--dusk)}
+  .hands{display:block;position:absolute;inset:0;z-index:-1;pointer-events:none;-webkit-mask:linear-gradient(#000 40%,#0000 66%);mask:linear-gradient(#000 40%,#0000 66%)}
   .hands img{position:absolute;height:auto;max-width:none;will-change:transform,opacity}
-  .cases{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:clamp(12px,2.4dvh,24px) 0 0;padding:0;list-style:none}
-  .cases .scene{position:static;display:block;width:100%;height:auto;aspect-ratio:4/3;object-position:50% 40%;border-radius:0;border-top:4px solid var(--c)}
-  .cases b{display:block;margin-top:6px;font-size:clamp(14px,1.15vw,18px);font-weight:500;color:var(--soft);white-space:nowrap}
+  .lobby>.lang{position:static;grid-area:1/3}
+  .desk.home,.home .sheet,.top{display:contents}
+  .tabs,.learn .mini{display:none}
+  .sheet .help{grid-area:1/2;min-height:44px;margin:0;padding:0 14px;gap:7px;border-radius:10px;background:var(--raise);font-size:16px;font-weight:700}
+  .glass{grid-area:2/1/4/-1;flex-direction:row;align-items:flex-end;justify-content:space-between;gap:24px;padding:0;min-height:clamp(190px,36dvh,420px)}
+  .lobby h1{font-size:clamp(46px,5.4vw,92px)}
+  .glass p{font-size:clamp(17px,1.5vw,23px)}
+  /* 標題後面暗一塊，照片再亮也讀得清楚 */
+  .title{position:relative}.title::before{content:"";position:absolute;z-index:-1;inset:-80px -150px -70px calc(var(--edge)*-1 - 200px);background:radial-gradient(closest-side,#0f191ce6,#0f191c00)}
+  .lobby:has(.learn) .title{padding-bottom:84px}
+  .sheet .learn{grid-area:3/1;justify-self:start;z-index:1;min-height:66px;padding:9px 26px}
+  .fan{display:block;position:relative;flex:none;--ch:clamp(120px,min(27dvh,17vw),290px);--cw:calc(var(--ch)*.74);width:calc(var(--ch)*2.2);height:calc(var(--ch)*1.16);margin-bottom:calc(var(--ch)*.13)}
+  .fan .card{--r:0deg;position:absolute;left:50%;bottom:0;margin-left:calc(var(--cw)/-2);border-radius:calc(var(--ch)*.05);transform-origin:50% 270%;transform:rotate(var(--r));box-shadow:0 0 0 1.5px var(--night),0 10px 26px #0009;transition:transform .22s cubic-bezier(.2,.8,.3,1)}
+  .fan .card:nth-child(1){--r:-15deg}.fan .card:nth-child(2){--r:-7.5deg}.fan .card:nth-child(4){--r:7.5deg}.fan .card:nth-child(5){--r:15deg}
+  .fan .card:hover{transform:rotate(var(--r)) translateY(-9%)}
+  .fan .card .n{left:8%;top:4%;font-size:calc(var(--ch)*.24);line-height:1}
+  .fan .card .i{display:block;left:9%;right:auto;top:31%;height:auto}.fan .i svg{width:calc(var(--ch)*.13);height:calc(var(--ch)*.13)}
+  .fan .eye{display:block;left:8%;bottom:6%;height:42%}
+  .desk{grid-area:4/1/5/-1;padding:0}
+  .modes{grid-area:4/1/5/-1;margin-top:clamp(18px,3.6dvh,40px)}
+  .modes:not(.invite){display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:clamp(28px,4vw,72px)}
+  .mode,.mode.off{display:flex;flex-direction:column;gap:14px}
+  .mode+.mode{padding-left:clamp(28px,4vw,72px);box-shadow:inset 1px 0 var(--raise)}
+  .mode>h2{display:block;font-size:clamp(24px,2vw,32px);line-height:48px}
+  /* 名字放在「跟朋友玩」同一行 */
+  .mode:has(#name){display:grid;grid-template-columns:auto minmax(0,1fr);align-content:space-between;gap:14px 28px}.mode:has(#name)>div{grid-column:1/-1}
+  .mode>label{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;white-space:nowrap}
+  .levels{flex:1;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .levels legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .levels label{align-items:flex-start;min-height:104px;padding:12px 14px}
+  .levels span{display:block}.levels b{display:block;font-size:20px}.levels small{display:block;margin-top:2px;line-height:1.4}
+  .hell .eye{top:12px;margin:0;width:42px;height:28px}
+  .open{display:flex;flex-wrap:wrap;gap:8px}.open>*{flex:1 1 200px}.open .pair{flex:1.3 1 296px;grid-template-columns:auto auto}.open button{padding-inline:12px}
+  .enter{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}.enter form{flex:1 1 205px;margin:0}#code{padding-inline:12px}
+  .invite{display:flex;align-items:flex-end;gap:12px 20px;flex-wrap:wrap}.invite h2{order:-1;flex:1 1 320px;font-size:clamp(26px,2.6vw,42px)}.invite label{flex:0 1 260px}.invite .main{min-width:200px}
+  .room{grid-template-columns:minmax(0,1fr) auto clamp(200px,24vw,340px);align-items:center;gap:0 clamp(28px,4vw,72px);margin-top:clamp(18px,3.6dvh,40px);min-height:200px}
+  .say,.do{display:grid;gap:12px}.do{grid-column:3}.say h2{padding:0;font-size:clamp(24px,2.2vw,34px)}.say p{max-width:40em}
+  .say:has(+.do){grid-column:1/3}
+  .roomcode{justify-self:start;font-size:clamp(46px,6.2vw,116px);line-height:1}
 }
-@media(min-width:1500px) and (min-height:860px){.sheet{gap:20px;font-size:19px}.sheet h2{font-size:27px}.sheet label,.sheet legend{font-size:17px}.sheet fieldset label{font-size:19px;min-height:58px}.sheet .levels b{font-size:20px}.sheet button:not(.learn),.sheet input[type=text]{min-height:58px;font-size:19px}.learn b{font-size:23px}.sheet .learn small,.sheet .levels small{font-size:17px}.roomcode{font-size:80px}.qr{width:220px;height:220px}}
+/* 視窗比較窄：四種強度排成兩排 */
+@media(min-width:860px) and (max-width:1180px) and (min-height:521px){.modes:not(.invite){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.open>*{flex-basis:170px}.levels{grid-template-columns:1fr 1fr}.levels label{min-height:66px;padding:8px 14px}.levels b{font-size:18px}.hell .eye{top:9px}}
+@media(min-width:860px) and (max-width:1060px) and (min-height:521px){.mode>label{grid-column:1/-1}}
+@media(min-width:1500px) and (min-height:860px){.sheet label{font-size:17px}.sheet fieldset label{font-size:18px}.sheet .open>*,.sheet .rounds label,.enter button,.sheet input[type=text]{min-height:56px;font-size:18px}.levels label{min-height:124px;padding:16px 18px}.levels b{font-size:23px}.sheet .levels small{font-size:17px}.learn b{font-size:22px}.sheet .learn small{font-size:17px}.mode,.mode.off{gap:18px}.qr{width:210px;height:210px}}
 
 /* 牌桌 */
 .table{height:100dvh;max-width:1080px;margin:auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:6px;padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
