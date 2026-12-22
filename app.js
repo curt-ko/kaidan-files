@@ -28,7 +28,7 @@ const card = (id, cls = '') => `<div class="card k${E.colorOf(id)} ${cls}">${fac
 const plain = n => Lang.PAIRS.investigator.includes(n) ? '' : n || '';
 const oppName = () => S.lesson ? W.opponent : S.role === 'solo' ? W.levels[S.level].who : plain(S.opp) || (S.opp === undefined ? W.opponent : W.investigator);
 const why = code => W.errors[code] || String(code); // 舊版的對手會直接傳文字
-const switcher = () => `<button class="lang" lang="${Lang.otherTag}" aria-label="${W.switchTo}" title="${W.switchTo}">${W.other}</button>`;
+const switcher = () => `<button class="lang" lang="${Lang.otherTag}" aria-label="${W.switchTo}" title="${W.switchTo}">${Icons.Languages}${W.other}</button>`;
 function manual() {
   const [title, lead, cards, cardsText, turn, step1, step2, build, up, first, low, score, scoreText, cost, multiply, count, bonus, none, sum, ok] = W.book;
   const ex = (i, ids, cls = '') => `<div class="ex ${cls}" role="img" aria-label="${W.bookCards[i]}">${ids.map(id => card(id)).join('')}</div>`;
@@ -90,10 +90,10 @@ function home(code = '') {
     ${old ? `<button id="resume">${W.backTo(esc(old.code))}</button>` : ''}`;
   const withBot = () => `<fieldset class="levels"><legend>${W.level}</legend>${W.levels.map((l, i) => `<label${i === 3 ? ' class="hell"' : ''}><input type="radio" name="l" value="${i}" ${i === lv ? 'checked' : ''}><span><b>${l.name}</b><small>${l.about}</small></span>${i === 3 ? Art.eye(1) + Art.eye(10) : ''}</label>`).join('')}</fieldset>${roundPick()}
     ${going ? `<div class="pair"><button class="main" id="goon" aria-label="${W.resumeLabel(W.levels[solo.level].name, solo.game.round)}">${W.resume(solo.game.round)}</button><button id="solo">${W.restart}</button></div>` : `<button class="main" id="solo">${W.start}</button>`}`;
-  app.innerHTML = `<div class="lobby">${cover()}
+  app.innerHTML = `<div class="lobby">${switcher()}${cover()}
   <div class="desk"><section class="sheet"><div class="top">
     ${code ? '' : `<div class="tabs" role="tablist"><button role="tab" id="t-friend" aria-selected="${!bot}">${W.friendTab}</button><button role="tab" id="t-bot" aria-selected="${bot}">${W.botTab}</button></div>`}
-    <button class="help" id="help">${Icons.BookOpen}${W.rules}</button>${switcher()}</div>
+    <button class="help" id="help">${Icons.BookOpen}${W.rules}</button></div>
     <button class="learn" id="learn">${Icons.GraduationCap}<span><b>${W.learn}</b><small>${W.learnSub}</small></span></button>
     ${code ? invited() : bot ? withBot() : withFriend()}
   </section></div></div>`;
@@ -359,7 +359,7 @@ function render() {
   if (view) return table();
   document.body.className = '';
   const link = location.origin + location.pathname + '#' + S.code, up = net?.online;
-  app.innerHTML = `<div class="lobby">${cover()}<div class="desk"><section class="sheet">
+  app.innerHTML = `<div class="lobby">${switcher()}${cover()}<div class="desk"><section class="sheet">
     ${S.role === 'host' ? `<h2>${W.sendCode}</h2><div class="roomcode num">${S.code}</div><div class="qr"></div>
       <button class="main" id="share">${navigator.share ? Icons.Share + W.share : Icons.Copy + W.copy}</button>` : `<h2>${W.joining} <span class="num">${esc(S.code)}</span></h2>`}
     <p class="wait"><span class="dot ${up ? 'on' : ''}"></span>${notice === 'full' ? W.roomFull : !up ? W.connecting : S.role === 'host' ? W.waitGuest : W.waitHost}</p>
