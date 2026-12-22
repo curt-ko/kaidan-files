@@ -36,7 +36,7 @@ const roundPick = '<fieldset id="rounds"><label><input type="radio" name="r" id=
 function home(code = '') {
   document.body.className = ''; document.title = '怪談檔案調查';
   const old = store.get('room3'), solo = store.get('solo'), bot = !code && store.get('mode') === 'bot', lv = store.get('level') ?? 1;
-  const going = solo?.game && solo.game.phase !== 'matchEnd';
+  const going = solo?.game && solo.game.phase !== 'matchEnd', rookie = !store.get('learned') && !old && !solo; // 沒玩過的人，教學放最上面
   const nameBox = `<label>調查員名字<input type="text" id="name" maxlength="12" autocomplete="nickname" value="${esc(store.get('name') || '')}" placeholder="調查員"></label>`;
   const invited = () => `${nameBox}<h2>有人邀你進房 <span class="num">${code}</span></h2><button class="main" id="joinlink">${Icons.DoorOpen}加入調查</button><button class="link" id="nolink">改成自己開房</button>`;
   const withFriend = () => `${nameBox}${roundPick}
@@ -49,8 +49,9 @@ function home(code = '') {
   app.innerHTML = `<div class="lobby"><header class="glass">${cover}<p>${motto}</p></header>
   <div class="desk">${wall}<section class="sheet">
     ${code ? '' : `<div class="tabs" role="tablist"><button role="tab" id="t-friend" aria-selected="${!bot}">${Icons.Users}跟朋友玩</button><button role="tab" id="t-bot" aria-selected="${bot}">${Icons.Cpu}跟電腦玩</button></div>`}
+    ${rookie ? `<button class="learn" id="learn">${Icons.GraduationCap}<span>第一次玩？<b>跟著教學打一局</b></span></button>` : ''}
     ${code ? invited() : bot ? withBot() : withFriend()}
-    <button class="link" id="help">${Icons.BookOpen}怎麼玩</button>
+    <div class="links">${rookie ? '' : `<button class="link" id="learn">${Icons.GraduationCap}新手教學</button>`}<button class="link" id="help">${Icons.BookOpen}規則</button></div>
   </section></div></div>`;
   const name = () => { const n = cleanName($('#name').value) || '調查員'; store.set('name', n); return n; };
   const on = (id, f) => { const el = $(id); if (el) el.onclick = f; };
@@ -65,6 +66,7 @@ function home(code = '') {
     enterSolo({ role: 'solo', code: 'solo', level, opp: Bot.LEVELS[level].who, known: [], game: E.newMatch(+$('input[name=r]:checked').value) });
   });
   on('#goon', () => enterSolo(solo));
+  on('#learn', () => { if ($('#name')?.value) name(); learn(code); });
   on('#help', () => $('#rules').showModal());
   if ($('#join')) $('#join').onsubmit = e => {
     e.preventDefault();
@@ -99,7 +101,7 @@ function enterSolo(room) {
 }
 function botTurn() {
   const g = S.game;
-  if (S.role !== 'solo' || g.phase !== 'play' || g.turn !== 1) return;
+  if (S.role !== 'solo' || S.lesson || g.phase !== 'play' || g.turn !== 1) return;
   const v = g.v, mine = session;
   // 只記得玩家公開拿走的牌，跟真人對手看得到的一樣多
   if (S.knownAt !== v) { S.known = g.last ? Bot.remember(S.known, g.last) : []; if (!g.last) S.shown = []; S.knownAt = v; save(); }
@@ -111,8 +113,11 @@ function botTurn() {
     hostChanged(); render();
   });
 }
-function leave() { endFx(); endOwn(); hideTurn(); session++; net?.stop(); net = null; S = null; view = null; history.replaceState(null, '', location.pathname + location.search); home(); }
-const save = () => S && store.set(S.role === 'solo' ? 'solo' : 'room3', S);
+function leave() {
+  if (S?.lesson) return unlearn();
+  endFx(); endOwn(); hideTurn(); session++; net?.stop(); net = null; S = null; view = null; history.replaceState(null, '', location.pathname + location.search); home();
+}
+const save = () => S && !S.lesson && store.set(S.role === 'solo' ? 'solo' : 'room3', S);
 const oppOn = () => S.role === 'solo' || Date.now() - seenAt < 13000;
 
 function greet() {
@@ -265,6 +270,7 @@ function endOwn() { if (!own) return; own.timers.forEach(clearTimeout); own.el?.
 let turnT;
 function myTurnStarts() {
   Sound.play('turn');
+  if (S.lesson) return; // 教學有自己的說明，不蓋住畫面
   navigator.vibrate?.([60, 90, 60]);
   const el = $('#turn');
   el.innerHTML = `<div>${Art.eye(10)}<b>輪到你了</b></div>`;
@@ -278,7 +284,7 @@ function submit(msg) {
   if (S.role !== 'guest') {
     if (msg.t === 'next') S.known = S.shown = [];
     const err = msg.t === 'act' ? E.act(S.game, 0, msg.a) : E.next(S.game);
-    if (err) { clearMove(); toast(err); } else hostChanged();
+    if (err) { clearMove(); toast(err); } else { if (S.lesson) S.lesson.step++; hostChanged(); }
   } else {
     sending = { ...msg, v: view.v, name: S.name };
     net?.send(sending);
@@ -383,8 +389,10 @@ function table() {
   if (focusKey) app.querySelector(focusKey)?.focus({ preventScroll: true });
   if (fx && !fx.started) startFx();
   if (own && !own.started) startOwn();
+  coach();
 }
 function result() {
+  if (S.lesson) return graduate();
   const v = view, [me, op] = v.totals.map(E.sum), done = v.phase === 'matchEnd', n = v.totals[0].length - 1;
   const a = v.totals[0][n], b = v.totals[1][n], who = esc(S.opp);
   const title = done ? (me === op ? '平手，兩份報告都存查' : me > op ? '結案，你贏了' : `<span>${who}</span><span>先結案了</span>`) : a === b ? `第 ${v.round} 局平手` : `<span>第 ${v.round} 局，</span><span>${a > b ? '你' : who}領先 ${Math.abs(a - b)} 分</span>`;
@@ -397,12 +405,99 @@ function result() {
     <button class="main" id="next" ${sending ? 'disabled' : ''}>${sending ? '準備中…' : done ? '再來一場' : '開始下一局'}</button><button class="link" id="exit2">離開</button></section></div>`;
 }
 
+// ---- 新手教學：劇本在 lesson.js，這裡負責聚光燈、說明框，以及只讓亮起的地方能點 ----
+function learn(back = '') {
+  enterSolo({ role: 'solo', code: 'learn', lesson: { step: 0, back }, opp: '對手', known: [], game: Lesson.start() });
+  history.replaceState(null, '', '#learn');
+}
+function unlearn() {
+  const { back } = S.lesson;
+  store.set('learned', true);
+  endFx(); endOwn(); session++; S = null; view = null; coachOff();
+  history.replaceState(null, '', location.pathname + location.search + (back ? '#' + back : '')); home(back);
+}
+function coachOff() { $('#coach').className = $('#aim').className = ''; $('#coach').replaceChildren(); }
+// 目前這一步要亮的地方與要說的話；輪到玩家動作時，跟著「選牌、出牌、抽牌」走，按了收回也接得上
+function cue() {
+  const t = Lesson.STEPS[S.lesson.step];
+  if (!t || fx || own || sending || view.phase !== 'play') return null;
+  if (t.say) return t;
+  if (!t.move) return null;
+  const m = t.move, c = E.colorOf(m.card), k = pend ? 2 : sel === m.card ? 1 : 0;
+  return { say: t.text[k], tap: true, aim: [`[data-card="${m.card}"]`, `[data-${m.to === 'play' ? 'play' : 'pile'}="${c}"]`, m.draw === 'deck' ? '#deck' : `[data-pile="${m.draw}"]`][k] };
+}
+function coach() {
+  if (!S?.lesson) return;
+  const t = Lesson.STEPS[S.lesson.step], q = cue();
+  if (!q) {
+    coachOff();
+    if (!t || fx || own || S.lesson.busy) return;
+    if (t.jump) { S.lesson.step++; S.game = t.jump(); view = null; setView(E.view(S.game, 0)); return render(); }
+    if (t.opp) {
+      const mine = session; S.lesson.busy = true;
+      setTimeout(() => { if (mine !== session) return; S.lesson.busy = false; E.act(S.game, 1, t.opp); S.lesson.step++; hostChanged(); render(); }, 900);
+    }
+    return;
+  }
+  const el = $('#coach'), n = Lesson.STEPS.filter(x => !x.jump && !x.opp), at = n.indexOf(t) + 1;
+  el.innerHTML = `<p>${q.say}</p><div>${q.tap ? '' : `<button class="main">${q.button || '下一步'}${Icons.ArrowRight}</button>`}<button class="link" id="skip">跳過教學</button><span class="num" aria-label="第 ${at} 步，共 ${n.length} 步">${at}/${n.length}</span></div>`;
+  el.className = 'on' + (q.tap ? ' tap' : '');
+  $('#skip').onclick = leave;
+  const go = $('#coach .main');
+  if (go) { go.onclick = () => { S.lesson.step++; render(); }; go.focus({ preventScroll: true }); }
+  spot();
+}
+// 聚光燈對準目標，說明框放在目標上方；放不下就放下方，再不行放旁邊
+function spot() {
+  if (!S?.lesson || !view) return;
+  const q = cue(), el = $('#coach'), aim = $('#aim'); if (!q) return;
+  const W = innerWidth, H = innerHeight, w = el.offsetWidth, h = el.offsetHeight, gap = 16;
+  const put = (x, y) => { el.style.left = Math.max(8, Math.min(W - w - 8, x)) + 'px'; el.style.top = Math.max(8, Math.min(H - h - 8, y)) + 'px'; };
+  const goal = q.aim && app.querySelector(q.aim);
+  if (!goal) { aim.className = 'on all'; aim.style.cssText = ''; return put((W - w) / 2, (H - h) / 2); }
+  const b = goal.getBoundingClientRect(), next = goal.dataset.card && goal.nextElementSibling?.getBoundingClientRect();
+  const r = next && next.left < b.right ? next.left + 2 : b.right, m = 4; // 手機上手牌互相疊住，只框看得到的部分
+  aim.className = 'on' + (q.tap ? ' tap' : '');
+  aim.style.cssText = `left:${b.left - m}px;top:${b.top - m}px;width:${r - b.left + m * 2}px;height:${b.height + m * 2}px`;
+  const mid = (b.left + r) / 2 - w / 2;
+  if (b.top - gap - h >= 8) put(mid, b.top - gap - h);
+  else if (b.bottom + gap + h <= H - 8) put(mid, b.bottom + gap);
+  else put(b.left > W - r ? b.left - gap - w : r + gap, (b.top + b.bottom) / 2 - h / 2);
+}
+addEventListener('resize', () => spot());
+// 教學中只有亮起的地方有反應；其他地方晃一下說明框提醒
+function lessonClick(b) {
+  if (b.id === 'exit' || b.id === 'exit2') { leave(); return false; }
+  if (b.id === 'again') { learn(S.lesson.back); return false; }
+  if (b.id === 'first') {
+    const { back } = S.lesson; store.set('learned', true);
+    if (back) leave(); else { store.set('mode', 'bot'); store.set('level', 0); enterSolo({ role: 'solo', code: 'solo', level: 0, opp: Bot.LEVELS[0].who, known: [], game: E.newMatch(1) }); }
+    return false;
+  }
+  if (fx) { endFx(); render(); return false; }
+  const q = cue();
+  if (b.id === 'undo' || (q?.tap && b.matches(q.aim))) return true;
+  if (q) { Sound.play('error'); $('#coach').animate([0, -9, 8, -5, 0].map(x => ({ transform: `translateX(${x}px)` })), 260); }
+  return false;
+}
+function graduate() {
+  store.set('learned', true);
+  const [me, op] = view.totals.map(E.sum);
+  return `<div class="veil"><section class="result done" role="dialog" aria-label="教學完成"><h2>教學完成，你贏了</h2>
+    <p class="score"><span>你 <b class="num">${signed(me)}</b></span><span>對手 <b class="num">${signed(op)}</b></span></p>
+    <div class="eg">${Lesson.SUMS.map(x => `<p>${x}</p>`).join('')}</div>
+    <div><h3>記住三件事</h3><ul>${Lesson.TIPS.map(x => `<li>${x}</li>`).join('')}</ul></div>
+    <button class="main" id="first">${S.lesson.back ? '回去加入朋友的房間' : '跟簡單的電腦玩一局'}</button>
+    <div class="links"><button class="link" id="again">再學一次</button><button class="link" id="exit2">回首頁</button></div></section></div>`;
+}
+
 app.addEventListener('click', e => {
   if (!view || !S) return;
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   const my = view.phase === 'play' && view.myTurn && !sending;
   if (b.id === 'help') return $('#rules').showModal();
   if (b.id === 'sound') { toast(Sound.toggle() ? '音效已開啟' : '音效已關閉', 'ok'); return render(); }
+  if (S.lesson && !lessonClick(b)) return;
   if (b.id === 'exit' || b.id === 'exit2') return $('#leave').showModal();
   if (b.id === 'next') return submit({ t: 'next' });
   if (fx) { if (view.phase !== 'play') return; endFx(); render(); } // 直接動手就跳過對手的動畫
@@ -433,6 +528,7 @@ addEventListener('keydown', e => {
   if (!view || !S || e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return;
   if (e.target.closest?.('input') || (e.target.closest?.('button') && (e.key === 'Enter' || e.key === ' '))) return;
   const hit = s => { const el = app.querySelector(s); if (el && !el.disabled) { e.preventDefault(); el.click(); } };
+  if (S.lesson && e.key === 'Enter' && $('#coach.on .main')) { e.preventDefault(); return $('#coach .main').click(); }
   if (view.phase !== 'play') { if (e.key === 'Enter') hit('#next'); return; }
   if (/^[1-8]$/.test(e.key)) hit(`.hand .card:nth-child(${e.key})`);
   else if (e.key === 'ArrowUp') hit('button.lane.go');
@@ -445,7 +541,8 @@ $('#leave').addEventListener('close', e => { if (e.target.returnValue === 'yes')
 // ---- 開始：網址帶房號就直接加入；重新整理會自動回到原本的房間 ----
 function boot() {
   const code = Net.cleanCode(location.hash.slice(1)), old = store.get('room3');
-  if (location.hash === '#solo' && store.get('solo')?.game) enterSolo(store.get('solo'));
+  if (location.hash === '#learn') learn();
+  else if (location.hash === '#solo' && store.get('solo')?.game) enterSolo(store.get('solo'));
   else if (code.length === 6 && old && old.code === code) enter(old);
   else home(code.length === 6 ? code : '');
 }

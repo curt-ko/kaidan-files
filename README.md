@@ -17,6 +17,10 @@
 
 **開始玩：<https://curt-ko.github.io/kaidan-files/>**
 
+## 新手教學
+
+完全沒玩過的人，首頁最上方會有「跟著教學打一局」；直接開 <https://curt-ko.github.io/kaidan-files/#learn> 也可以。這是一局排好的牌，每一步只有亮起的地方能點，依序學會出牌、抽牌、開檔成本、數字只能越放越大、撿棄置區、懸賞協議與計分。劇本在 `lesson.js`，不會動到原本存著的牌局。
+
 ## 跟電腦玩
 
 | 強度 | 對手 | 怎麼想 |
@@ -57,6 +61,7 @@ python3 -m http.server 8765 --bind 127.0.0.1
 | `engine.js` | 規則、計分、給各玩家看的內容 |
 | `bot.js` | 電腦對手的四個強度 |
 | `brain.js` | 地獄難度的神經網路（由 `tools/brain` 產生） |
+| `lesson.js` | 新手教學的牌局與每一步說明 |
 | `net.js` | 房號配對、加密、中繼站連線 |
 | `art.js` | 眼睛與牌面，以及背景、地點照片的位置 |
 | `img/` | 首頁背景、五個地點、牌背與檔案夾紙張。用 Gemini（Nano Banana 3）生成後裁切壓縮 |
