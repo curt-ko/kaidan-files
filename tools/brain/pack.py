@@ -3,7 +3,7 @@
 import struct,base64,sys
 d=open(sys.argv[1],'rb').read();n=(len(d)-16)//3//4;w=struct.unpack('<%df'%n,d[16:16+4*n]);print(n,'個權重，最大',max(map(abs,w)))
 W=base64.b64encode(struct.pack('<%de'%n,*w)).decode();C=base64.b64encode(open('hell.wasm','rb').read()).decode()
-open('../../brain.js','w').write('''// 地獄難度的大腦：由一千萬局自我對局訓練出的神經網路，加上推演。由 tools/brain/pack.py 產生，請勿手改。
+open('../../brain.js','w').write('''// 地獄難度的大腦：由四千萬局自我對局訓練出的神經網路，加上推演。由 tools/brain/pack.py 產生，請勿手改。
 (function (root, make) {
   if (typeof module === 'object' && module.exports) module.exports = make();
   else root.Brain = make();
