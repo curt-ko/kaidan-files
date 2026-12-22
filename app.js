@@ -36,7 +36,7 @@ const roundPick = '<fieldset id="rounds"><label><input type="radio" name="r" id=
 function home(code = '') {
   document.body.className = ''; document.title = '怪談檔案調查';
   const old = store.get('room3'), solo = store.get('solo'), bot = !code && store.get('mode') === 'bot', lv = store.get('level') ?? 1;
-  const going = solo?.game && solo.game.phase !== 'matchEnd', rookie = !store.get('learned') && !old && !solo; // 沒玩過的人，教學放最上面
+  const going = solo?.game && solo.game.phase !== 'matchEnd';
   const nameBox = `<label>調查員名字<input type="text" id="name" maxlength="12" autocomplete="nickname" value="${esc(store.get('name') || '')}" placeholder="調查員"></label>`;
   const invited = () => `${nameBox}<h2>有人邀你進房 <span class="num">${code}</span></h2><button class="main" id="joinlink">${Icons.DoorOpen}加入調查</button><button class="link" id="nolink">改成自己開房</button>`;
   const withFriend = () => `${nameBox}${roundPick}
@@ -49,9 +49,9 @@ function home(code = '') {
   app.innerHTML = `<div class="lobby"><header class="glass">${cover}<p>${motto}</p></header>
   <div class="desk">${wall}<section class="sheet">
     ${code ? '' : `<div class="tabs" role="tablist"><button role="tab" id="t-friend" aria-selected="${!bot}">${Icons.Users}跟朋友玩</button><button role="tab" id="t-bot" aria-selected="${bot}">${Icons.Cpu}跟電腦玩</button></div>`}
-    ${rookie ? `<button class="learn" id="learn">${Icons.GraduationCap}<span>第一次玩？<b>跟著教學打一局</b></span></button>` : ''}
+    <button class="learn" id="learn">${Icons.GraduationCap}<span><b>新手教學</b><small>第一次玩？跟著打一局就會</small></span>${Icons.ArrowRight}</button>
     ${code ? invited() : bot ? withBot() : withFriend()}
-    <div class="links">${rookie ? '' : `<button class="link" id="learn">${Icons.GraduationCap}新手教學</button>`}<button class="link" id="help">${Icons.BookOpen}規則</button></div>
+    <button class="link" id="help">${Icons.BookOpen}規則</button>
   </section></div></div>`;
   const name = () => { const n = cleanName($('#name').value) || '調查員'; store.set('name', n); return n; };
   const on = (id, f) => { const el = $(id); if (el) el.onclick = f; };
@@ -412,7 +412,6 @@ function learn(back = '') {
 }
 function unlearn() {
   const { back } = S.lesson;
-  store.set('learned', true);
   endFx(); endOwn(); session++; S = null; view = null; coachOff();
   history.replaceState(null, '', location.pathname + location.search + (back ? '#' + back : '')); home(back);
 }
@@ -470,7 +469,7 @@ function lessonClick(b) {
   if (b.id === 'exit' || b.id === 'exit2') { leave(); return false; }
   if (b.id === 'again') { learn(S.lesson.back); return false; }
   if (b.id === 'first') {
-    const { back } = S.lesson; store.set('learned', true);
+    const { back } = S.lesson;
     if (back) leave(); else { store.set('mode', 'bot'); store.set('level', 0); enterSolo({ role: 'solo', code: 'solo', level: 0, opp: Bot.LEVELS[0].who, known: [], game: E.newMatch(1) }); }
     return false;
   }
@@ -481,7 +480,6 @@ function lessonClick(b) {
   return false;
 }
 function graduate() {
-  store.set('learned', true);
   const [me, op] = view.totals.map(E.sum);
   return `<div class="veil"><section class="result done" role="dialog" aria-label="教學完成"><h2>教學完成，你贏了</h2>
     <p class="score"><span>你 <b class="num">${signed(me)}</b></span><span>對手 <b class="num">${signed(op)}</b></span></p>
