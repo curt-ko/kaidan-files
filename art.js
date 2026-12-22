@@ -31,12 +31,11 @@ const hall = '<img class="hall" src="img/hall.webp?v=2" alt="" draggable="false"
   const R = (a, b) => a + Math.random() * (b - a), some = p => Math.random() < p;
   let last = 0, alive = [], timer = 0;
   function place() {
-    const W = innerWidth, H = innerHeight, side = (W - Math.min(1180, W - 2 * Math.min(96, Math.max(28, W * .05)))) / 2;
-    const left = some(.5), size = Math.min(190, Math.max(104, side * .95)) * R(.68, 1.2);
-    let x, y, turn;
-    if (some(.2)) { x = R(side + 60, W * .62); y = Math.min(150, Math.max(56, H * .13)) + size * R(-.1, .25); turn = R(-16, 16); }   // 從檔案夾上緣探出來
-    else if (some(.35)) { x = R(-.05, .3) * side; y = R(.12, .8) * H; turn = R(42, 82); if (!left) { x = W - x; turn = -turn; } }        // 從畫面外橫伸進來
-    else { x = R(.12, .78) * side; y = R(.1, .76) * H; turn = R(-30, 30); if (!left) x = W - x; }
+    const W = document.querySelector('.glass').clientWidth, H = innerHeight, left = some(.5);
+    const size = Math.min(210, Math.max(110, W * .17)) * R(.68, 1.15);
+    let x, y = R(.08, .46) * H, turn;
+    if (some(.3)) { x = R(-.03, .05) * W; turn = R(42, 82); } else { x = R(.05, .22) * W; turn = R(-30, 30); } // 從畫面外橫伸進來，或直接貼上玻璃；中間留給人影
+    if (!left) { x = W - x; turn = -turn; }
     return { x, y, turn, size };
   }
   function show(still) {

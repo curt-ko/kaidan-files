@@ -27,7 +27,7 @@ let toastT;
 function toast(t, sound = 'error') { Sound.play(sound); const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600); }
 
 // ---- 首頁 ----
-// 電腦版右側的五張案件照片
+// 電腦版標題下方的五個地點
 const wall = `<ul class="cases" aria-label="五個調查地點">${E.PLACES.map((p, c) => `<li class="k${c}">${scene(c)}<b>${p}</b></li>`).join('')}</ul>`;
 const cover = `${Art.hall}<h1><span>怪談</span><span>檔案調查</span></h1>`;
 new Image().src = 'img/back.webp'; // 先載入牌背，對手第一次抽牌時才不會空白
@@ -38,19 +38,18 @@ function home(code = '') {
   const old = store.get('room3'), solo = store.get('solo'), bot = !code && store.get('mode') === 'bot', lv = store.get('level') ?? 1;
   const going = solo?.game && solo.game.phase !== 'matchEnd';
   const nameBox = `<label>調查員名字<input type="text" id="name" maxlength="12" autocomplete="nickname" value="${esc(store.get('name') || '')}" placeholder="調查員"></label>`;
-  const invited = () => `${nameBox}<h2>有人邀你進房 <span class="num">${code}</span></h2><button class="main" id="joinlink">${Icons.DoorOpen}加入調查</button><button class="link" id="nolink">改成自己開房</button>`;
+  const invited = () => `${nameBox}<h2>有人邀你進房 <span class="num">${code}</span></h2><button class="main" id="joinlink">加入調查</button><button class="link" id="nolink">改成自己開房</button>`;
   const withFriend = () => `${nameBox}${roundPick}
-    <button class="main" id="create">${Icons.FolderPlus}開新房間</button>
+    <button class="main" id="create">開新房間</button>
     <form class="joinrow" id="join"><label>朋友給的房號<input type="text" id="code" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button>加入</button></form>
-    ${old ? `<button id="resume">${Icons.FolderOpen}回到房間 ${esc(old.code)}</button>` : ''}`;
+    ${old ? `<button id="resume">回到房間 ${esc(old.code)}</button>` : ''}`;
   const withBot = () => `<fieldset class="levels"><legend>電腦強度</legend>${Bot.LEVELS.map((l, i) => `<label${i === 3 ? ' class="hell"' : ''}><input type="radio" name="l" value="${i}" ${i === lv ? 'checked' : ''}><span><b>${l.name}</b><small>${l.about}</small></span>${i === 3 ? Art.eye(1) + Art.eye(10) : ''}</label>`).join('')}</fieldset>${roundPick}
-    <button class="main" id="solo">${Icons.FolderPlus}開始調查</button>
-    ${going ? `<button id="goon">${Icons.FolderOpen}繼續上次：${Bot.LEVELS[solo.level].name}，第 ${solo.game.round} 局</button>` : ''}`;
-  app.innerHTML = `<div class="lobby"><header class="glass">${cover}<p>${motto}</p></header>
-  <div class="desk">${wall}<section class="sheet">
-    ${code ? '' : `<div class="tabs" role="tablist"><button role="tab" id="t-friend" aria-selected="${!bot}">${Icons.Users}跟朋友玩</button><button role="tab" id="t-bot" aria-selected="${bot}">${Icons.Cpu}跟電腦玩</button></div>`}
-    <button class="help" id="help">${Icons.BookOpen}規則</button>
-    <button class="learn" id="learn">${Icons.GraduationCap}<span><b>新手教學</b><small>第一次玩？跟著打一局就會</small></span>${Icons.ArrowRight}</button>
+    ${going ? `<div class="pair"><button class="main" id="goon" aria-label="繼續上次：${Bot.LEVELS[solo.level].name}，第 ${solo.game.round} 局">繼續第 ${solo.game.round} 局</button><button id="solo">重新開始</button></div>` : '<button class="main" id="solo">開始調查</button>'}`;
+  app.innerHTML = `<div class="lobby"><header class="glass">${cover}<p>${motto}</p>${wall}</header>
+  <div class="desk"><section class="sheet"><div class="top">
+    ${code ? '' : `<div class="tabs" role="tablist"><button role="tab" id="t-friend" aria-selected="${!bot}">跟朋友玩</button><button role="tab" id="t-bot" aria-selected="${bot}">跟電腦玩</button></div>`}
+    <button class="help" id="help">${Icons.BookOpen}規則</button></div>
+    <button class="learn" id="learn">${Icons.GraduationCap}<span><b>新手教學</b><small>第一次玩？跟著打一局就會</small></span></button>
     ${code ? invited() : bot ? withBot() : withFriend()}
   </section></div></div>`;
   const name = () => { const n = cleanName($('#name').value) || '調查員'; store.set('name', n); return n; };
@@ -315,12 +314,12 @@ function render() {
   if (view) return table();
   document.body.className = '';
   const link = location.origin + location.pathname + '#' + S.code, up = net?.online;
-  app.innerHTML = `<div class="lobby"><header class="glass">${cover}<p class="wide">${motto}</p></header><div class="desk">${wall}<section class="sheet">
+  app.innerHTML = `<div class="lobby"><header class="glass">${cover}<p>${motto}</p>${wall}</header><div class="desk"><section class="sheet">
     ${S.role === 'host' ? `<h2>把房號或連結傳給對手</h2><div class="roomcode num">${S.code}</div><div class="qr"></div>
       <button class="main" id="share">${navigator.share ? Icons.Share + '分享邀請連結' : Icons.Copy + '複製邀請連結'}</button>` : `<h2>加入房間 <span class="num">${esc(S.code)}</span></h2>`}
     <p class="wait"><span class="dot ${up ? 'on' : ''}"></span>${notice || (!up ? '正在連線…' : S.role === 'host' ? '等對手進來，會自動開始' : '等開房的人回應…')}</p>
     ${S.role === 'guest' && up && !notice ? '<p>請確認房號正確，而且對方的遊戲頁面還開著。</p>' : ''}
-    <button class="link" id="back">${Icons.ArrowLeft}回首頁</button></section></div></div>`;
+    <button class="link" id="back">回首頁</button></section></div></div>`;
   $('#back').onclick = leave;
   if (S.role === 'host') {
     if (window.qrcode) { const q = qrcode(0, 'M'); q.addData(link); q.make(); $('.qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 8, scalable: true }); }
@@ -375,7 +374,7 @@ function table() {
   const msg = sending ? '送出中…' : fx ? `${esc(S.opp)}出牌中…` : !my ? (S.role === 'solo' ? `${esc(S.opp)}思考中…` : oppOn() ? `等${esc(S.opp)}出牌` : `${esc(S.opp)}離線了，回來會自動接上`) : drawing ? '再抽一張<span class="more">：牌庫，或亮起的棄置區</span>' : picking ? '放進檔案，或丟到棄置區' : '輪到你，選一張手牌';
   const live = p => E.sum(v.totals[p]) + (v.phase === 'play' ? E.scoreAll(v.exp[p].map(r => r.filter(i => i !== hid))) : 0);
   app.innerHTML = `<div class="table ${my ? 'mine' : ''}">
-    <div class="bar"><div class="who"><span class="dot ${oppOn() ? 'on' : ''}" role="img" aria-label="${oppOn() ? '對手在線上' : '對手離線'}"></span><span class="nm">${esc(S.opp || '對手')}</span><b class="num">${signed(live(1))}</b></div>
+    <div class="bar"><div class="who">${S.role === 'solo' ? '' : `<span class="dot ${oppOn() ? 'on' : ''}" role="img" aria-label="${oppOn() ? '對手在線上' : '對手離線'}"></span>`}<span class="nm">${esc(S.opp || '對手')}</span><b class="num">${signed(live(1))}</b></div>
       <div class="you"><span class="nm">你</span><b class="num">${signed(live(0))}</b></div>${v.rounds > 1 ? `<span class="rd" aria-label="第 ${v.round} 局，共 ${v.rounds} 局"><i>第 </i>${v.round}/${v.rounds}<i> 局</i></span>` : ''}
       <button id="sound" aria-label="音效" aria-pressed="${Sound.on}" title="${Sound.on ? '關閉音效' : '開啟音效'}">${Sound.on ? Icons.Volume : Icons.VolumeOff}<span class="lbl">${Sound.on ? '聲音開' : '聲音關'}</span></button><button id="help" aria-label="規則" title="規則">${Icons.BookOpen}<span class="lbl">規則</span></button><button id="exit" aria-label="離開" title="離開">${Icons.LogOut}<span class="lbl">離開</span></button></div>
     <div class="board">${five(c => lane(1, c))}${five(pile)}${five(c => lane(0, c))}</div>
@@ -398,7 +397,7 @@ function result() {
   const title = done ? (me === op ? '平手，兩份報告都存查' : me > op ? '結案，你贏了' : `<span>${who}</span><span>先結案了</span>`) : a === b ? `第 ${v.round} 局平手` : `<span>第 ${v.round} 局，</span><span>${a > b ? '你' : who}領先 ${Math.abs(a - b)} 分</span>`;
   const row = (h, x, y, c = '') => `<tr class="${c}"><th scope="row">${h}</th><td>${x}</td><td>${y}</td></tr>`;
   const pts = (p, c) => v.exp[p][c].length ? signed(E.scoreRoute(v.exp[p][c])) : '–';
-  return `<div class="veil"><section class="result" role="dialog" aria-label="計分">${done ? `<div class="stamp" aria-hidden="true">${me === op ? '懸案' : me > op ? '破案' : '失蹤'}</div>` : ''}<h2>${title}</h2>
+  return `<div class="veil"><section class="result" role="dialog" aria-label="計分"><h2>${title}</h2>
     <table><thead><tr><th></th><th scope="col">你</th><th scope="col">${who}</th></tr></thead><tbody>
     ${E.PLACES.map((p, c) => row(`<span class="sw k${c}">${Icons[Art.ICON[c]]}</span>${p}`, pts(0, c), pts(1, c))).join('')}
     ${v.rounds > 1 ? row('這一局', signed(a), signed(b)) : ''}${row('總分', signed(me), signed(op), 'sum')}</tbody></table>
@@ -439,7 +438,7 @@ function coach() {
     return;
   }
   const el = $('#coach'), n = Lesson.STEPS.filter(x => !x.jump && !x.opp), at = n.indexOf(t) + 1;
-  el.innerHTML = `<p>${q.say}</p><div>${q.tap ? '' : `<button class="main">${q.button || '下一步'}${Icons.ArrowRight}</button>`}<button class="link" id="skip">跳過教學</button><span class="num" aria-label="第 ${at} 步，共 ${n.length} 步">${at}/${n.length}</span></div>`;
+  el.innerHTML = `<p>${q.say}</p><div>${q.tap ? '' : `<button class="main">${q.button || '下一步'}</button>`}<button class="link" id="skip">跳過教學</button><span class="num" aria-label="第 ${at} 步，共 ${n.length} 步">${at}/${n.length}</span></div>`;
   el.className = 'on' + (q.tap ? ' tap' : '');
   $('#skip').onclick = leave;
   const go = $('#coach .main');
