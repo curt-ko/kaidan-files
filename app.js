@@ -99,7 +99,7 @@ function home(code = '') {
   <div class="desk home"><section class="sheet"><div class="top">
     ${code ? '' : `<div class="tabs" role="tablist"><button role="tab" id="t-friend" aria-selected="${!bot}">${W.friendTab}</button><button role="tab" id="t-bot" aria-selected="${bot}">${W.botTab}</button></div>`}
     <button class="help" id="help">${Icons.BookOpen}${W.rules}</button></div>
-    <button class="learn" id="learn"><span class="mini" aria-hidden="true">${[30, 33, 37].map(id => card(id)).join('')}</span><span><b>${W.learn}</b><small>${W.learnSub}</small></span></button>
+    <button class="learn" id="learn"><span class="mini" aria-hidden="true">${[30, 33, 37].map(id => card(id)).join('')}</span><span><b>${W.learn}</b><small>${W.learnSub}</small></span>${Icons.ArrowRight}</button>
     ${code ? invited() : `<div class="modes"><div class="mode ${bot ? '' : 'off'}">${withBot()}</div><div class="mode ${bot ? 'off' : ''}">${withFriend()}</div></div>`}
   </section></div></div>`;
   const name = () => { const n = plain(cleanName($('#name').value)); store.set('name', n); return n; };

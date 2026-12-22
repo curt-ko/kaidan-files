@@ -23,7 +23,7 @@ h1,h2,h3{font-weight:900}
 h2:focus{outline:0}
 p,li,h2{text-wrap:pretty}
 .link{background:none;text-decoration:underline;text-underline-offset:4px;font-weight:500}
-.fan,.log,.lbl,.hands,.mode.off,.mode>h2{display:none}
+.fan,.log,.lbl,.hands,.mode.off,.mode>h2,.learn>svg{display:none}
 
 /* 首頁與等待室：上面是玻璃後的人影，往下暗成夜色，標題與按鈕直接放在夜色上 */
 /* --foot 是最下面的留白：螢幕越高留越多，矮的手機留最少，才不用捲動 */
@@ -100,24 +100,34 @@ fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3
   .sheet button,.sheet fieldset label,.sheet input[type=text]{min-height:44px}
   .qr{width:124px;height:124px}.roomcode{font-size:44px}
 }
-/* 電腦：照片鋪滿整個視窗，右上角是工具列；標題與教學在左、一手牌在右，下面橫著攤開兩種玩法 */
+/* 電腦：照片鋪滿整個視窗，右上角是工具列；標題與教學在左、一手牌在右，下面兩塊並排放兩種玩法。
+   字與按鈕的大小跟著視窗走：--txt 內文、--ctl 按鈕高、--gap 間隔、--pad 區塊內距 */
 @media(min-width:860px) and (min-height:521px){
-  .lobby{--edge:max(clamp(28px,5vw,96px),(100vw - 1640px)/2);grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr) auto auto;column-gap:10px;--head:clamp(14px,14dvh - 56px,84px);--foot:clamp(24px,18dvh - 66px,120px);padding:var(--head) var(--edge) var(--foot)}
-  .hall{--dusk:linear-gradient(#000 calc(45dvh - 135px),#0000 calc(100dvh - 210px - var(--foot)*.7));height:max(100dvh - 210px - var(--foot)*.7,46vw);-webkit-mask:var(--dusk);mask:var(--dusk)}
+  .lobby{--edge:max(clamp(28px,5vw,96px),(100vw - 1640px)/2);--head:clamp(12px,7dvh - 28px,42px);--foot:clamp(16px,9dvh - 33px,60px);
+    --h1:clamp(46px,5.4vw,92px);--txt:clamp(16px,min(2dvh,1.3vw),20px);--ctl:clamp(46px,6.2dvh,62px);--gap:clamp(9px,1.6dvh,16px);--pad:clamp(16px,3dvh,32px);--tall:clamp(70px,min(10.6dvh,6.7vw),108px);
+    grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr) auto auto;column-gap:10px;padding:var(--head) var(--edge) var(--foot)}
+  .hall{--dusk:linear-gradient(#000 calc(45dvh - 110px),#0000 calc(100dvh - 210px - var(--foot)));height:max(100dvh - 210px - var(--foot),46vw);-webkit-mask:var(--dusk);mask:var(--dusk)}
   .hands{display:block;position:absolute;inset:0;z-index:-1;pointer-events:none;-webkit-mask:linear-gradient(#000 40%,#0000 66%);mask:linear-gradient(#000 40%,#0000 66%)}
   .hands img{position:absolute;height:auto;max-width:none;will-change:transform,opacity}
-  .lobby>.lang{position:static;grid-area:1/3}
   .desk.home,.home .sheet,.top{display:contents}
-  .tabs,.learn .mini{display:none}
-  .sheet .help{grid-area:1/2;min-height:44px;margin:0;padding:0 14px;gap:7px;border-radius:10px;background:var(--raise);font-size:16px;font-weight:700}
-  .glass{grid-area:2/1/4/-1;flex-direction:row;align-items:flex-end;justify-content:space-between;gap:24px;padding:0;min-height:clamp(190px,36dvh,420px)}
-  .lobby h1{font-size:clamp(46px,5.4vw,92px)}
-  .glass p{font-size:clamp(17px,1.5vw,23px)}
+  .tabs{display:none}
+  .lobby>.lang,.sheet .help{position:static;grid-area:1/3;min-height:46px;margin:0;padding:0 16px;gap:8px;border-radius:10px;background:var(--raise);font-size:17px;font-weight:700}
+  .lobby .sheet .help{grid-area:1/2;min-height:46px;font-size:17px}
+  .glass{grid-area:2/1/4/-1;flex-direction:row;align-items:flex-end;justify-content:space-between;gap:24px;padding:0}
+  .lobby h1{font-size:var(--h1)}
+  .glass p{margin-top:2px;color:var(--fog);font-size:calc(var(--h1)*.272);font-weight:500}
   /* 標題後面暗一塊，照片再亮也讀得清楚 */
-  .title{position:relative}.title::before{content:"";position:absolute;z-index:-1;inset:-80px -150px -70px calc(var(--edge)*-1 - 200px);background:radial-gradient(closest-side,#0f191ce6,#0f191c00)}
-  .lobby:has(.learn) .title{padding-bottom:84px}
-  .sheet .learn{grid-area:3/1;justify-self:start;z-index:1;min-height:66px;padding:9px 26px}
-  .fan{display:block;position:relative;flex:none;--ch:clamp(120px,min(27dvh,17vw),290px);--cw:calc(var(--ch)*.74);width:calc(var(--ch)*2.2);height:calc(var(--ch)*1.16);margin-bottom:calc(var(--ch)*.13)}
+  .title{position:relative}.title::before{content:"";position:absolute;z-index:-1;inset:-90px -190px -70px calc(var(--edge)*-1 - 220px);background:radial-gradient(closest-side,#0f191cf0 30%,#0f191cb0 60%,#0f191c40 84%,#0f191c00)}
+  /* 教學鈕跟標題一樣寬，三張牌攤開 */
+  .lobby:has(.learn) .title{padding-bottom:calc(var(--tall) + var(--gap)*1.5)}
+  .sheet .learn{grid-area:3/1;justify-self:start;z-index:1;width:max(350px,var(--h1)*6);height:var(--tall);gap:calc(var(--tall)*.26);padding:0 calc(var(--tall)*.26);border-radius:14px;box-shadow:0 14px 34px #0008}
+  .learn b{font-size:calc(var(--tall)*.27);line-height:1.3}.sheet .learn small{font-size:clamp(16px,var(--tall)*.18,19px);white-space:nowrap}.learn>svg{display:block;margin-left:auto;width:calc(var(--tall)*.32);height:calc(var(--tall)*.32);transition:transform .2s}.learn:hover>svg{transform:translateX(5px)}
+  .mini{--ch:calc(var(--tall)*.72);--cw:calc(var(--ch)*.72);padding:0}
+  .mini .card{border-radius:7px;margin-right:calc(var(--cw)*-.34);box-shadow:0 0 0 2px var(--fog);transform-origin:50% 130%;transition:transform .2s cubic-bezier(.2,.8,.3,1)}
+  .mini .card:nth-child(1){transform:rotate(-7deg)}.mini .card:nth-child(2){transform:none}.mini .card:nth-child(3){transform:rotate(7deg)}
+  .learn:hover .card:nth-child(1){transform:rotate(-13deg)}.learn:hover .card:nth-child(3){transform:rotate(13deg)}
+  .mini .card .n{left:9%;top:5%;font-size:calc(var(--ch)*.36);line-height:1}.mini .card .eye{height:42%}
+  .fan{display:block;position:relative;flex:none;--ch:clamp(120px,min(28dvh,17vw),300px);--cw:calc(var(--ch)*.74);width:calc(var(--ch)*2.2);height:calc(var(--ch)*1.16);margin-bottom:calc(var(--ch)*.13)}
   .fan .card{--r:0deg;position:absolute;left:50%;bottom:0;margin-left:calc(var(--cw)/-2);border-radius:calc(var(--ch)*.05);transform-origin:50% 270%;transform:rotate(var(--r));box-shadow:0 0 0 1.5px var(--night),0 10px 26px #0009;transition:transform .22s cubic-bezier(.2,.8,.3,1)}
   .fan .card:nth-child(1){--r:-15deg}.fan .card:nth-child(2){--r:-7.5deg}.fan .card:nth-child(4){--r:7.5deg}.fan .card:nth-child(5){--r:15deg}
   .fan .card:hover{transform:rotate(var(--r)) translateY(-9%)}
@@ -125,31 +135,35 @@ fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3
   .fan .card .i{display:block;left:9%;right:auto;top:31%;height:auto}.fan .i svg{width:calc(var(--ch)*.13);height:calc(var(--ch)*.13)}
   .fan .eye{display:block;left:8%;bottom:6%;height:42%}
   .desk{grid-area:4/1/5/-1;padding:0}
-  .modes{grid-area:4/1/5/-1;margin-top:clamp(18px,3.6dvh,40px)}
-  .modes:not(.invite){display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:clamp(28px,4vw,72px)}
-  .mode,.mode.off{display:flex;flex-direction:column;gap:14px}
-  .mode+.mode{padding-left:clamp(28px,4vw,72px);box-shadow:inset 1px 0 var(--raise)}
-  .mode>h2{display:block;font-size:clamp(24px,2vw,32px);line-height:48px}
-  /* 名字放在「跟朋友玩」同一行 */
-  .mode:has(#name){display:grid;grid-template-columns:auto minmax(0,1fr);align-content:space-between;gap:14px 28px}.mode:has(#name)>div{grid-column:1/-1}
-  .mode>label{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;white-space:nowrap}
-  .levels{flex:1;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .modes{grid-area:4/1/5/-1}.modes,.room{margin-top:clamp(14px,3dvh,32px)}
+  .modes:not(.invite){display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,1.5vw,24px)}
+  .mode,.mode.off,.invite,.room{border-radius:16px;padding:var(--pad);background:var(--wall)}
+  .mode,.mode.off{display:flex;flex-direction:column;justify-content:space-between;gap:var(--gap)}
+  .mode>h2{display:block;font-size:calc(var(--txt)*1.5);line-height:1.3}
+  .lobby :is(label,legend,input[type=text]){font-size:var(--txt)}
+  .lobby :is(.desk button,input[type=text]){min-height:var(--ctl);font-size:var(--txt)}.lobby .desk .main{font-size:calc(var(--txt)*1.08);font-weight:800}
+  .levels{flex:1;grid-template-columns:1fr 1fr;gap:calc(var(--gap)*.7)}
   .levels legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .levels label{align-items:flex-start;min-height:104px;padding:12px 14px}
-  .levels span{display:block}.levels b{display:block;font-size:20px}.levels small{display:block;margin-top:2px;line-height:1.4}
-  .hell .eye{top:12px;margin:0;width:42px;height:28px}
-  .open{display:flex;flex-wrap:wrap;gap:8px}.open>*{flex:1 1 200px}.open .pair{flex:1.3 1 296px;grid-template-columns:auto auto}.open button{padding-inline:12px}
-  .enter{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}.enter form{flex:1 1 205px;margin:0}#code{padding-inline:12px}
-  .invite{display:flex;align-items:flex-end;gap:12px 20px;flex-wrap:wrap}.invite h2{order:-1;flex:1 1 320px;font-size:clamp(26px,2.6vw,42px)}.invite label{flex:0 1 260px}.invite .main{min-width:200px}
-  .room{grid-template-columns:minmax(0,1fr) auto clamp(200px,24vw,340px);align-items:center;gap:0 clamp(28px,4vw,72px);margin-top:clamp(18px,3.6dvh,40px);min-height:200px}
-  .say,.do{display:grid;gap:12px}.do{grid-column:3}.say h2{padding:0;font-size:clamp(24px,2.2vw,34px)}.say p{max-width:40em}
+  .levels label{min-height:calc(var(--ctl)*1.32);padding:6px 16px;background:var(--lane)}
+  .levels span{display:block}.levels b{display:block;font-size:calc(var(--txt)*1.14);line-height:1.35}.levels small{display:block;font-size:max(15px,var(--txt)*.89);line-height:1.35;text-wrap:balance}.levels label:not(:has(:checked)) small{color:#cbd4ce}
+  /* 局數連成一條切換鈕，跟旁邊要按下去的紅色按鈕分得開 */
+  .rounds{gap:0;padding:4px;border-radius:12px;background:#0a1214}.rounds label{min-height:max(44px,var(--ctl) - 8px);padding:0 12px;border-radius:9px;background:none}
+  .open{display:flex;flex-wrap:wrap;gap:var(--gap)}.open>*{flex:1 1 230px}.open button{padding-inline:12px;white-space:nowrap}.open .pair{flex-basis:auto;grid-template-columns:auto auto;gap:8px}
+  /* 跟朋友玩：標題右邊是回到房間，下面一行一件事 */
+  .mode:has(#name){display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:space-between;align-items:center}
+  .mode:has(#name)>*,.enter form{grid-column:1/-1}.mode:has(#resume)>h2{grid-column:1}.enter{display:contents}#resume{grid-area:1/2;margin-block:-6px}
+  .mode>label,.enter label{grid-template-columns:6.2em minmax(0,1fr);align-items:center;gap:12px;color:var(--fog)}
+  .enter form{gap:10px;margin:0;padding-top:var(--gap);box-shadow:inset 0 1px var(--raise)}.enter form button{padding-inline:26px}.lobby #code{font-size:calc(var(--txt)*1.25)}
+  .invite{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap}.invite h2{order:-1;flex:1 1 300px;font-size:calc(var(--txt)*1.75)}.invite label{flex:0 1 300px;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;white-space:nowrap}.invite .main{min-width:200px}.invite .link{padding-inline:0}
+  .room{grid-template-columns:minmax(0,1fr) auto clamp(200px,24vw,340px);align-items:center;gap:0 clamp(28px,4vw,72px);min-height:200px}
+  .say,.do{display:grid;gap:12px}.do{grid-column:3}.say h2{padding:0;font-size:clamp(24px,2.2vw,34px)}.say p{max-width:40em;font-size:var(--txt)}
   .say:has(+.do){grid-column:1/3}
   .roomcode{justify-self:start;font-size:clamp(46px,6.2vw,116px);line-height:1}
+  .qr{width:clamp(160px,22dvh,220px);height:clamp(160px,22dvh,220px)}
 }
-/* 視窗比較窄：四種強度排成兩排 */
-@media(min-width:860px) and (max-width:1180px) and (min-height:521px){.lobby{--head:clamp(14px,10dvh - 46px,64px);--foot:clamp(24px,16dvh - 72px,104px)}.modes:not(.invite){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.open>*{flex-basis:170px}.levels{grid-template-columns:1fr 1fr}.levels label{min-height:66px;padding:8px 14px}.levels b{font-size:18px}.hell .eye{top:9px}}
-@media(min-width:860px) and (max-width:1060px) and (min-height:521px){.mode>label{grid-column:1/-1}}
-@media(min-width:1500px) and (min-height:860px){.sheet label{font-size:17px}.sheet fieldset label{font-size:18px}.sheet .open>*,.sheet .rounds label,.enter button,.sheet input[type=text]{min-height:56px;font-size:18px}.levels label{min-height:124px;padding:16px 18px}.levels b{font-size:23px}.sheet .levels small{font-size:17px}.learn b{font-size:22px}.sheet .learn small{font-size:17px}.mode,.mode.off{gap:18px}.qr{width:210px;height:210px}}
+/* 視窗比較窄：地獄的眼睛移到右上角，讓說明有地方放 */
+@media(min-width:860px) and (max-width:1180px) and (min-height:521px){.levels label{padding:6px 12px}.hell .eye{top:8px;right:10px;margin:0;width:38px;height:26px}.enter form button{padding-inline:18px}.open>*{flex-basis:185px}.open .rounds{flex-basis:210px}.rounds label{padding:0 6px}.learn>svg{display:none}}
+@media(min-width:860px) and (min-height:521px) and (hover:hover){.sheet fieldset label:hover:not(:has(:checked)){background:var(--raise)}}
 
 /* 牌桌 */
 .table{height:100dvh;max-width:1080px;margin:auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:6px;padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
