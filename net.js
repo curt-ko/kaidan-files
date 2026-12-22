@@ -41,7 +41,8 @@
       clearTimeout(retry);
       if (stopped) return;
       buf = new Uint8Array(0);
-      const sock = ws = new WebSocket(url, 'mqtt');
+      let sock;
+      try { sock = ws = new WebSocket(url, 'mqtt'); } catch { retry = setTimeout(open, wait); wait = Math.min(wait * 2, 15000); return; } // 瀏覽器直接不准連
       sock.binaryType = 'arraybuffer';
       const giveUp = setTimeout(() => sock.close(), 10000);
       sock.onopen = () => sock.send(packet(0x10, [...str('MQTT'), 4, 2, 0, 30, ...str('kf' + hex(rnd(9)))]));
@@ -79,7 +80,7 @@
       send(bytes) { if (up && ws.readyState === 1) ws.send(packet(0x30, [...str(topic), ...bytes])); },
       leaveNote(bytes) { note = bytes; if (up && ws.readyState === 1) post(); },
       wake() { if (!up || ws.readyState !== 1) { wait = 1000; const old = ws; ws = null; try { old.close(); } catch {} clearInterval(ping); setUp(false); open(); } },
-      stop() { stopped = true; clearTimeout(retry); clearInterval(ping); ws.close(); },
+      stop() { stopped = true; clearTimeout(retry); clearInterval(ping); ws?.close(); },
     };
   }
 

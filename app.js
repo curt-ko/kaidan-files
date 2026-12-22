@@ -15,6 +15,7 @@ let net = null, view = null, session = 0;
 let moves = [], movesKey = '';
 let sel = null, pend = null, sending = null, fresh = null, seenAt = 0, wasOn = false, notice = '';
 let lateT = 0, late = false, noted = 0;    // 加入房間等太久的計時；中繼站上字條的時間
+let downT = 0, down = false;               // 一直連不上中繼站的計時
 let own = null;                          // 自己剛抽的牌正在飛進手牌
 let fx = null, quiet = null;            // 對手動作的動畫；玩家已經動手的那一手（不再跳提示）
 let pressed = false, dirty = false;      // 手指或滑鼠按著時先不重畫，免得點擊落空
@@ -135,13 +136,20 @@ let ownRoom = false;
 async function enter(room, typed = false) {
   if (!globalThis.crypto?.subtle) return toast(W.needHttps);
   const mine = ++session;
-  endFx(); endOwn(); S = room; view = null; seenAt = 0; notice = ''; wasOn = false; clearMove(); clearTimeout(lateT); lateT = 0; late = false; noted = 0; ownRoom = typed && S.role === 'host';
+  endFx(); endOwn(); S = room; view = null; seenAt = 0; notice = ''; wasOn = false; clearMove(); clearTimeout(lateT); lateT = 0; late = false; noted = 0; clearTimeout(downT); downT = 0; down = false; ownRoom = typed && S.role === 'host';
   save(); history.replaceState(null, '', '#' + S.code);
+  // 10 秒還連不上任何一個中繼站，就說明連不上；背後仍然繼續試，連上就接著走
+  const watch = up => {
+    if (up) { clearTimeout(downT); downT = 0; down = false; }
+    else if (!downT) downT = setTimeout(() => { if (mine === session && !view) { down = true; render(); } }, 10000);
+  };
+  watch(false);
   if (S.role === 'host' && S.game) view = E.view(S.game, 0);
   render();
   net?.stop(); net = null;
   const n = await Net.join(S.code, S.id, m => mine === session && receive(m), up => {
     if (mine !== session) return;
+    watch(up);
     // 連上網路後 8 秒還沒有房主的消息，就說明可能的原因；背後仍然繼續等
     if (up && !lateT && S.role === 'guest') lateT = setTimeout(() => { if (mine === session && !view) { late = true; render(); } }, 8000);
     greet(); render();
@@ -374,13 +382,14 @@ function render() {
   document.body.className = '';
   const link = location.origin + location.pathname + '#' + S.code, up = net?.online;
   // 等太久：中繼站上有一天內的字條，或以前連上過，代表房間是真的、只是房主不在；沒有就多半是房號打錯
-  const stuck = late && up && !notice && S.role === 'guest', away = stuck && (S.met || Date.now() - noted < 864e5), lost = stuck && !away;
+  const stuck = late && up && !notice && S.role === 'guest', away = stuck && (S.met || Date.now() - noted < 864e5), lost = stuck && !away, cut = down && !up;
   app.innerHTML = `<div class="lobby">${switcher()}${cover()}<div class="desk"><section class="sheet">
-    ${S.role === 'host' ? `<h2>${ownRoom ? W.mine : W.sendCode}</h2>${ownRoom ? `<p>${W.mineWhy}</p>` : ''}<div class="roomcode num">${S.code}</div><div class="qr"></div>
+    ${cut ? `<h2>${W.noNet}</h2><p>${W.noNetWhy}${S.role === 'guest' ? `</p><p>${W.unchecked(esc(S.code))}` : ''}</p><button class="main" id="again">${W.retry}</button>` : S.role === 'host' ? `<h2>${ownRoom ? W.mine : W.sendCode}</h2>${ownRoom ? `<p>${W.mineWhy}</p>` : ''}<div class="roomcode num">${S.code}</div><div class="qr"></div>
       <button class="main" id="share">${navigator.share ? Icons.Share + W.share : Icons.Copy + W.copy}</button>` : `<h2>${lost ? W.noRoom : away ? W.hostAway : W.joining} <span class="num">${esc(S.code)}</span></h2>`}
-    ${lost ? `<p>${W.noRoomWhy}</p><button class="main" id="retype">${W.retype}</button>` : `${away ? `<p>${W.hostAwayWhy}</p>` : ''}<p class="wait"><span class="dot ${up ? 'on' : ''}"></span>${notice === 'full' ? W.roomFull : !up ? W.connecting : S.role === 'host' ? W.waitGuest : away ? W.waitAway : W.waitHost}</p>`}
+    ${cut ? '' : lost ? `<p>${W.noRoomWhy}</p><button class="main" id="retype">${W.retype}</button>` : `${away ? `<p>${W.hostAwayWhy}</p>` : ''}<p class="wait"><span class="dot ${up ? 'on' : ''}"></span>${notice === 'full' ? W.roomFull : !up ? W.connecting : S.role === 'host' ? W.waitGuest : away ? W.waitAway : W.waitHost}</p>`}
     <button class="link" id="back">${W.goHome}</button></section></div></div>`;
   $('#back').onclick = leave;
+  if (cut) { $('#again').onclick = () => enter(S, ownRoom); return; }
   if (lost) $('#retype').onclick = () => { const c = S.code; store.set('mode', 'friend'); leave(); $('#code').value = c; $('#code').select(); };
   if (S.role === 'host') {
     if (window.qrcode) { const q = qrcode(0, 'M'); q.addData(link); q.make(); $('.qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 8, scalable: true }); }
