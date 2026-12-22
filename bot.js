@@ -1,8 +1,8 @@
 // 電腦對手：只用自己看得到的資訊（Engine.view 的內容）決定動作，不看玩家手牌與牌庫。
 (function (root, make) {
-  if (typeof module === 'object' && module.exports) module.exports = make(require('./engine.js'));
-  else root.Bot = make(root.Engine);
-})(typeof self !== 'undefined' ? self : this, function (E) {
+  if (typeof module === 'object' && module.exports) module.exports = make(require('./engine.js'), require('./brain.js'));
+  else root.Bot = make(root.Engine, root.Brain);
+})(typeof self !== 'undefined' ? self : this, function (E, Brain) {
   const COL = [], VAL = [];
   for (let i = 0; i < 65; i++) { COL.push(E.colorOf(i)); VAL.push(E.valueOf(i)); }
   const LEVELS = [
@@ -133,6 +133,7 @@
   }
 
   // ---- 地獄 ----
+  // 平常用 brain.js 的神經網路；裝置不支援 WebAssembly 時才用下面這套公式推演。
   // 跟困難一樣是推演，但有三點不同：估計公式的權重由電腦自我對打調出來；
   // 每個動作都試三種後續打法，用結果最好的那種來評分；想的時間是兩倍。
   // 牌局放在一個 Int16Array、手牌用位元表示，推演比困難快約四倍。
@@ -269,20 +270,20 @@
   }
 
   const strip = a => ({ card: a.card, to: a.to, draw: a.draw });
-  const plan = (v, level, known, rnd) => (level === 3 ? deep : search)(v, known, rnd);
+  const plan = (v, level, known, rnd, shown) => level < 3 ? search(v, known, rnd) : Brain && Brain.load() ? Brain.think(v, known, shown, rnd) : deep(v, known, rnd);
   const TIME = [0, 0, 900, 1800]; // 每手最多想幾毫秒
   // 同步版（測試用）：困難與地獄以推演次數為限；給 ms 就改用時間，跟遊戲裡一樣
-  function pick(v, level, { known = [], rounds = 60, ms = 0, rnd = Math.random } = {}) {
+  function pick(v, level, { known = [], shown = [], rounds = 60, ms = 0, rnd = Math.random } = {}) {
     if (level < 2) return dull(fromView(v), DULL[level], rnd);
     let r; const t = performance.now();
-    for (const x of plan(v, level, known, rnd)) { r = x; if (x.sure || (ms ? x.round >= 24 && performance.now() - t >= ms : x.round >= rounds - 1)) break; }
+    for (const x of plan(v, level, known, rnd, shown)) { r = x; if (x.sure || (ms ? x.round >= 24 && performance.now() - t >= ms : x.round >= rounds - 1)) break; }
     return strip(r.a);
   }
   // 畫面用：分小段計算，不卡住動畫
-  function think(v, level, known = [], ms = TIME[level]) {
+  function think(v, level, known = [], ms = TIME[level], shown = []) {
     if (level < 2) return Promise.resolve(pick(v, level));
     return new Promise(done => {
-      const it = plan(v, level, known, Math.random); let spent = 0, r;
+      const it = plan(v, level, known, Math.random, shown); let spent = 0, r;
       const step = () => {
         const t = performance.now(); let used = 0;
         do { r = it.next().value; used = performance.now() - t; } while (used < 8);

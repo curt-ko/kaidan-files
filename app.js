@@ -102,11 +102,12 @@ function botTurn() {
   if (S.role !== 'solo' || g.phase !== 'play' || g.turn !== 1) return;
   const v = g.v, mine = session;
   // 只記得玩家公開拿走的牌，跟真人對手看得到的一樣多
-  if (S.knownAt !== v) { S.known = g.last ? Bot.remember(S.known, g.last) : []; S.knownAt = v; save(); }
+  if (S.knownAt !== v) { S.known = g.last ? Bot.remember(S.known, g.last) : []; if (!g.last) S.shown = []; S.knownAt = v; save(); }
   const pause = new Promise(ok => setTimeout(ok, g.last ? 1350 : 1600)); // 等玩家的抽牌動畫演完
-  Promise.all([Bot.think(E.view(g, 1), S.level, S.known), pause]).then(([a]) => {
+  Promise.all([Bot.think(E.view(g, 1), S.level, S.known, undefined, S.shown), pause]).then(([a]) => {
     if (mine !== session || g.v !== v) return;
     if (E.act(g, 1, a)) return toast('電腦出牌出了問題，請重新整理');
+    S.shown = Bot.remember(S.shown || [], g.last); // 玩家看過電腦拿走哪些牌
     hostChanged(); render();
   });
 }
@@ -275,7 +276,7 @@ function clearMove() { sel = null; pend = null; sending = null; }
 
 function submit(msg) {
   if (S.role !== 'guest') {
-    if (msg.t === 'next') S.known = [];
+    if (msg.t === 'next') S.known = S.shown = [];
     const err = msg.t === 'act' ? E.act(S.game, 0, msg.a) : E.next(S.game);
     if (err) { clearMove(); toast(err); } else hostChanged();
   } else {
