@@ -14,6 +14,7 @@ let S = null;      // 房間：{ role, code, id, name, opp, rounds, guest?, game
 let net = null, view = null, session = 0;
 let moves = [], movesKey = '';
 let sel = null, pend = null, sending = null, fresh = null, seenAt = 0, wasOn = false, notice = '';
+let lateT = 0, late = false, noted = 0;    // 加入房間等太久的計時；中繼站上字條的時間
 let own = null;                          // 自己剛抽的牌正在飛進手牌
 let fx = null, quiet = null;            // 對手動作的動畫；玩家已經動手的那一手（不再跳提示）
 let pressed = false, dirty = false;      // 手指或滑鼠按著時先不重畫，免得點擊落空
@@ -28,7 +29,7 @@ const card = (id, cls = '') => `<div class="card k${E.colorOf(id)} ${cls}">${fac
 const plain = n => Lang.PAIRS.investigator.includes(n) ? '' : n || '';
 const oppName = () => S.lesson ? W.opponent : S.role === 'solo' ? W.levels[S.level].who : plain(S.opp) || (S.opp === undefined ? W.opponent : W.investigator);
 const why = code => W.errors[code] || String(code); // 舊版的對手會直接傳文字
-const switcher = () => `<button class="lang" lang="${Lang.otherTag}" aria-label="${W.switchTo}" title="${W.switchTo}">${Icons.Languages}${W.other}</button>`;
+const switcher = () => `<button class="lang" lang="${Lang.otherTag}" aria-label="${W.switchTo}" title="${W.switchTo}">${Icons.Globe}${W.other}</button>`;
 function manual() {
   const [title, lead, cards, cardsText, turn, step1, step2, build, up, first, low, score, scoreText, cost, multiply, count, bonus, none, sum, ok] = W.book;
   const ex = (i, ids, cls = '') => `<div class="ex ${cls}" role="img" aria-label="${W.bookCards[i]}">${ids.map(id => card(id)).join('')}</div>`;
@@ -69,14 +70,14 @@ addEventListener('languagechange', () => { if (Lang.follow()) redraw(); });
 speak();
 
 let toastT;
-function toast(t, sound = 'error') { Sound.play(sound); const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600); }
+function toast(t, sound = 'error') { Sound.play(sound); const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => { el.classList.remove('on'); toastT = setTimeout(() => { el.textContent = ''; }, 250); }, 2600); }
 
 // ---- 首頁 ----
 // 電腦版標題下方的五個地點
 const wall = () => `<ul class="cases" aria-label="${W.placesLabel}">${W.places.map((p, c) => `<li class="k${c}">${scene(c)}<b>${p}</b></li>`).join('')}</ul>`;
 const cover = () => `<header class="glass">${Art.hall}<h1>${W.cover}</h1><p>${W.motto}</p>${wall()}</header>`;
 new Image().src = 'img/back.webp'; // 先載入牌背，對手第一次抽牌時才不會空白
-const roundPick = () => `<fieldset id="rounds"><label><input type="radio" name="r" id="r3" value="3" checked>${W.three}</label><label><input type="radio" name="r" id="r1" value="1">${W.one}</label></fieldset>`;
+const roundPick = () => `<fieldset id="rounds"><label><input type="radio" name="r" id="r3" value="3" ${store.get('rounds') === 1 ? '' : 'checked'}>${W.three}</label><label><input type="radio" name="r" id="r1" value="1" ${store.get('rounds') === 1 ? 'checked' : ''}>${W.one}</label></fieldset>`;
 let invite = ''; // 目前首頁是不是邀請連結打開的
 function home(code = '') {
   invite = code; document.body.className = ''; document.title = W.title;
@@ -94,10 +95,12 @@ function home(code = '') {
   <div class="desk"><section class="sheet"><div class="top">
     ${code ? '' : `<div class="tabs" role="tablist"><button role="tab" id="t-friend" aria-selected="${!bot}">${W.friendTab}</button><button role="tab" id="t-bot" aria-selected="${bot}">${W.botTab}</button></div>`}
     <button class="help" id="help">${Icons.BookOpen}${W.rules}</button></div>
-    <button class="learn" id="learn">${Icons.GraduationCap}<span><b>${W.learn}</b><small>${W.learnSub}</small></span></button>
+    <button class="learn" id="learn"><span class="mini" aria-hidden="true">${[30, 33, 37].map(id => card(id)).join('')}</span><span><b>${W.learn}</b><small>${W.learnSub}</small></span></button>
     ${code ? invited() : bot ? withBot() : withFriend()}
   </section></div></div>`;
   const name = () => { const n = plain(cleanName($('#name').value)); store.set('name', n); return n; };
+  // 局數和強度一選就記住，切換分頁或打完回來都還在
+  for (const i of app.querySelectorAll('[name=r],[name=l]')) i.onchange = () => store.set(i.name === 'r' ? 'rounds' : 'level', +i.value);
   const on = (id, f) => { const el = $(id); if (el) el.onclick = f; };
   const tab = (id, mode) => on(id, () => { if ($('#name')?.value) name(); store.set('mode', mode); home(); $(id).focus(); });
   tab('#t-friend', 'friend'); tab('#t-bot', 'bot');
@@ -106,7 +109,7 @@ function home(code = '') {
   on('#nolink', () => { history.replaceState(null, '', location.pathname + location.search); home(); });
   on('#resume', () => { old.name = name(); enter(old); });
   on('#solo', () => {
-    const level = +$('input[name=l]:checked').value; store.set('level', level);
+    const level = +$('input[name=l]:checked').value;
     enterSolo({ role: 'solo', code: 'solo', level, known: [], game: E.newMatch(+$('input[name=r]:checked').value) });
   });
   on('#goon', () => enterSolo(solo));
@@ -119,23 +122,31 @@ function home(code = '') {
     joinRoom(c, name());
   };
 }
+// 還沒連上房主的房間先放在 'trying'；真的連上才蓋掉首頁「回到房間」記著的那一間
+const known = code => ['room3', 'trying'].map(store.get).find(r => r && r.code === code);
 function joinRoom(code, name) {
-  const old = store.get('room3');
-  enter(old && old.code === code ? { ...old, name } : { role: 'guest', code, id: Net.newId(), name });
+  const old = known(code);
+  enter(old ? { ...old, name } : { role: 'guest', code, id: Net.newId(), name });
 }
 
 // ---- 進房與連線 ----
 async function enter(room) {
   if (!globalThis.crypto?.subtle) return toast(W.needHttps);
   const mine = ++session;
-  endFx(); endOwn(); S = room; view = null; seenAt = 0; notice = ''; wasOn = false; clearMove();
+  endFx(); endOwn(); S = room; view = null; seenAt = 0; notice = ''; wasOn = false; clearMove(); clearTimeout(lateT); lateT = 0; late = false; noted = 0;
   save(); history.replaceState(null, '', '#' + S.code);
   if (S.role === 'host' && S.game) view = E.view(S.game, 0);
   render();
   net?.stop(); net = null;
-  const n = await Net.join(S.code, S.id, m => mine === session && receive(m), () => mine === session && (greet(), render()));
+  const n = await Net.join(S.code, S.id, m => mine === session && receive(m), up => {
+    if (mine !== session) return;
+    // 連上網路後 8 秒還沒有房主的消息，就說明可能的原因；背後仍然繼續等
+    if (up && !lateT && S.role === 'guest') lateT = setTimeout(() => { if (mine === session && !view) { late = true; render(); } }, 8000);
+    greet(); render();
+  });
   if (mine !== session) return n.stop();
   net = n; greet();
+  if (S.role === 'host' && !S.guest) n.note({ t: 'open', at: Date.now() });
 }
 // ---- 跟電腦玩 ----
 function enterSolo(room) {
@@ -161,7 +172,7 @@ function leave() {
   if (S?.lesson) return unlearn();
   endFx(); endOwn(); hideTurn(); session++; net?.stop(); net = null; S = null; view = null; history.replaceState(null, '', location.pathname + location.search); home();
 }
-const save = () => S && !S.lesson && store.set(S.role === 'solo' ? 'solo' : 'room3', S);
+const save = () => S && !S.lesson && store.set(S.role === 'solo' ? 'solo' : S.role === 'guest' && !S.met ? 'trying' : 'room3', S);
 const oppOn = () => S.role === 'solo' || Date.now() - seenAt < 13000;
 
 function greet() {
@@ -175,7 +186,7 @@ function receive(m) {
   if (S.role === 'host') {
     if (typeof m.from !== 'string') return;
     if (!S.guest && m.t === 'hello') {
-      S.guest = m.from; S.game = E.newMatch(S.rounds);
+      S.guest = m.from; S.game = E.newMatch(S.rounds); net.note(null); // 人到齊，字條撕掉
       setView(E.view(S.game, 0));
     }
     if (m.from !== S.guest) { if (m.t === 'hello') net.send({ t: 'full', to: m.from }); return; }
@@ -189,10 +200,11 @@ function receive(m) {
     if (m.t === 'next') { if (m.v === S.game.v) E.next(S.game); hostChanged(); }
     save(); render();
   } else {
+    if (m.t === 'open') { if (m.at > noted) noted = m.at; return render(); }
     if (m.t === 'full') { notice = 'full'; return render(); }
     if (m.t === 'reject') { if (sending && sending.v === m.v) { clearMove(); toast(why(m.why)); render(); } return; }
     if (m.t !== 'state' && m.t !== 'here') return;
-    seenAt = Date.now(); notice = '';
+    seenAt = Date.now(); notice = ''; S.met = true;
     S.opp = plain(cleanName(m.name)); save();
     if (m.t === 'state' && m.view && (!view || m.view.v > view.v)) setView(m.view);
     else if (m.t === 'here' && (!view || m.v > view.v)) greet();
@@ -359,13 +371,15 @@ function render() {
   if (view) return table();
   document.body.className = '';
   const link = location.origin + location.pathname + '#' + S.code, up = net?.online;
+  // 等太久：中繼站上有一天內的字條，或以前連上過，代表房間是真的、只是房主不在；沒有就多半是房號打錯
+  const stuck = late && up && !notice && S.role === 'guest', away = stuck && (S.met || Date.now() - noted < 864e5), lost = stuck && !away;
   app.innerHTML = `<div class="lobby">${switcher()}${cover()}<div class="desk"><section class="sheet">
     ${S.role === 'host' ? `<h2>${W.sendCode}</h2><div class="roomcode num">${S.code}</div><div class="qr"></div>
-      <button class="main" id="share">${navigator.share ? Icons.Share + W.share : Icons.Copy + W.copy}</button>` : `<h2>${W.joining} <span class="num">${esc(S.code)}</span></h2>`}
-    <p class="wait"><span class="dot ${up ? 'on' : ''}"></span>${notice === 'full' ? W.roomFull : !up ? W.connecting : S.role === 'host' ? W.waitGuest : W.waitHost}</p>
-    ${S.role === 'guest' && up && !notice ? `<p>${W.checkCode}</p>` : ''}
+      <button class="main" id="share">${navigator.share ? Icons.Share + W.share : Icons.Copy + W.copy}</button>` : `<h2>${lost ? W.noRoom : away ? W.hostAway : W.joining} <span class="num">${esc(S.code)}</span></h2>`}
+    ${lost ? `<p>${W.noRoomWhy}</p><button class="main" id="retype">${W.retype}</button>` : `${away ? `<p>${W.hostAwayWhy}</p>` : ''}<p class="wait"><span class="dot ${up ? 'on' : ''}"></span>${notice === 'full' ? W.roomFull : !up ? W.connecting : S.role === 'host' ? W.waitGuest : away ? W.waitAway : W.waitHost}</p>`}
     <button class="link" id="back">${W.goHome}</button></section></div></div>`;
   $('#back').onclick = leave;
+  if (lost) $('#retype').onclick = () => { const c = S.code; store.set('mode', 'friend'); leave(); $('#code').value = c; $('#code').select(); };
   if (S.role === 'host') {
     if (window.qrcode) { const q = qrcode(0, 'M'); q.addData(link); q.make(); $('.qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 8, scalable: true }); }
     $('#share').onclick = async () => {
@@ -473,6 +487,13 @@ function coach() {
   const t = Lesson.STEPS[S.lesson.step], q = cue();
   if (!q) {
     coachOff();
+    // 最後一步做完到結算前，對手還要抽一張牌：先說明教學已經完成
+    if (S.lesson.step >= Lesson.STEPS.length - 1 && (view.phase === 'play' || fx || own)) {
+      const el = $('#coach'), b = app.querySelector('.hand').getBoundingClientRect();
+      el.innerHTML = `<p>${W.ending}</p>`; el.className = 'on tap';
+      el.style.left = Math.max(8, (b.left + b.right - el.offsetWidth) / 2) + 'px';
+      el.style.top = Math.min(innerHeight - el.offsetHeight - 8, (b.top + b.bottom - el.offsetHeight) / 2) + 'px';
+    }
     if (!t || fx || own || S.lesson.busy) return;
     if (t.jump) { S.lesson.step++; S.game = t.jump(); view = null; setView(E.view(S.game, 0)); return render(); }
     if (t.opp) {
@@ -581,10 +602,10 @@ $('#leave').addEventListener('close', e => { if (e.target.returnValue === 'yes')
 
 // ---- 開始：網址帶房號就直接加入；重新整理會自動回到原本的房間 ----
 function boot() {
-  const code = Net.cleanCode(location.hash.slice(1)), old = store.get('room3');
+  const code = Net.cleanCode(location.hash.slice(1)), old = known(code);
   if (location.hash === '#learn') learn();
   else if (location.hash === '#solo' && store.get('solo')?.game) enterSolo(store.get('solo'));
-  else if (code.length === 6 && old && old.code === code) enter(old);
+  else if (code.length === 6 && old) enter(old);
   else home(code.length === 6 ? code : '');
 }
 addEventListener('hashchange', () => { const c = Net.cleanCode(location.hash.slice(1)); if (c.length === 6 && (!S || S.code !== c)) { session++; net?.stop(); net = null; S = null; view = null; boot(); } });

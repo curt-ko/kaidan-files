@@ -7,7 +7,7 @@
   const PAIRS = {
     title: ['怪談檔案調查', 'Kaidan Files'],
     cover: ['<span>怪談</span><span>檔案調查</span>', 'Kaidan Files'],
-    motto: ['<span>兩名調查員，</span><span>五個不該去的地方</span>', '<span>Two investigators,</span> <span>five forbidden places</span>'],
+    motto: ['<span>雙人紙牌：</span><span>同地點由小排到大，總分高的贏</span>', '<span>Two-player cards:</span> <span>build low to high to win</span>'],
     about: ['雙人紙牌遊戲：調查五個怪談地點，比誰先把檔案追到底。可以跟朋友連線，也可以跟電腦玩。', 'A two-player card game. Investigate five haunted places and build the better case files. Play a friend online or the computer.'],
     other: ['EN', '中文'],
     switchTo: ['Switch to English', '切換成中文'],
@@ -18,7 +18,7 @@
     pact: ['懸賞協議', 'Pact'],
     pactFace: ['懸賞', 'Pact'],
     pactMark: ['懸', 'P'],
-    pactSeal: ['加倍', 'Double'],
+    pactSeal: ['加倍', '×2'],
 
     // 電腦對手
     levels: [[
@@ -65,7 +65,12 @@
     connecting: ['正在連線…', 'Connecting…'],
     waitGuest: ['等對手進來，會自動開始', 'Starts when your opponent joins'],
     waitHost: ['等開房的人回應…', 'Waiting for the host…'],
-    checkCode: ['請確認房號正確，而且對方的遊戲頁面還開著。', 'Check the room code, and that your friend still has the game open.'],
+    noRoom: ['找不到房間', 'Can’t find room'],
+    noRoomWhy: ['房號可能打錯了，請跟朋友核對。如果沒打錯，請對方打開遊戲，連上就會自動開始。', 'The code may be wrong, so check it with your friend. If it’s right, ask them to open the game and it will start by itself.'],
+    retype: ['重新輸入房號', 'Try another code'],
+    hostAway: ['找到房間了', 'Found room'],
+    hostAwayWhy: ['房號沒錯，但對方現在不在遊戲畫面上。請對方回到遊戲，連上就會自動開始。', 'The code is right, but your friend isn’t on the game screen. Ask them to go back to it and the game will start by itself.'],
+    waitAway: ['等對方回來…', 'Waiting for them to return…'],
     goHome: ['回首頁', 'Back to home'],
     roomFull: ['這個房間已經有兩個人了', 'This room already has two players'],
 
@@ -141,6 +146,7 @@
     next: ['下一步', 'Next'],
     skip: ['跳過教學', 'Skip tutorial'],
     step: [(a, b) => `第 ${a} 步，共 ${b} 步`, (a, b) => `Step ${a} of ${b}`],
+    ending: ['<strong>教學步驟都完成了</strong>對手抽走最後一張牌，接著就結算。', '<strong>That’s every step</strong>Your opponent takes the last card, then we add up the scores.'],
     done: ['教學完成', 'Tutorial complete'],
     doneTitle: ['教學完成，你贏了', 'Tutorial complete. You won!'],
     remember: ['記住三件事', 'Three things to remember'],
@@ -159,7 +165,7 @@
       '沒放牌的地點是 0 分，不扣成本。', '（26 − 20）× 2 ＝ <b>12 分</b>', '知道了',
     ], [
       'Field manual', 'Investigate five haunted places. The higher total wins.',
-      'The cards', 'Each color is one place, with cards 1 to 10 and <span class="keep">three <b>Pacts</b>.</span>',
+      'The cards', 'Each color is one place, with cards 1 to 10 and three <b>Pacts</b>.',
       'On your turn, do two things', '<b>Play a card</b>Add it to your file for that place, or discard it.', '<b>Draw a card</b>Take one from the deck or the top of a discard pile, so you hold 8 again. You can’t take back the card you just discarded.',
       'Building a file', 'Go up. Skipping numbers is fine', 'Pacts go before any number', 'Never play a lower number',
       'Scoring', 'The round ends when the deck runs out. For each file, add up the numbers, then work down this list:',

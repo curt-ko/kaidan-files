@@ -33,7 +33,9 @@
     return Uint8Array.from([type, ...len, ...body]);
   }
   function relay(url, topic, onData, onStatus) {
-    let ws, ping, retry, wait = 1000, up = false, stopped = false, buf = new Uint8Array(0);
+    let ws, ping, retry, note, wait = 1000, up = false, stopped = false, buf = new Uint8Array(0);
+    // 字條留在中繼站上（MQTT retain），之後才來的人也收得到；內容是空的就代表撕掉
+    const post = () => note && ws.send(packet(0x31, [...str(topic + '/open'), ...note]));
     const setUp = x => { if (x !== up) { up = x; onStatus(); } };
     function open() {
       clearTimeout(retry);
@@ -54,11 +56,11 @@
           buf = buf.slice(i + n);
           if (type === 2) {
             if (body[1] !== 0) return sock.close();
-            sock.send(packet(0x82, [0, 1, ...str(topic), 0]));
+            sock.send(packet(0x82, [0, 1, ...str(topic), 0, ...str(topic + '/open'), 0]));
           } else if (type === 9) {
             clearTimeout(giveUp); wait = 1000;
             clearInterval(ping); ping = setInterval(() => sock.readyState === 1 && sock.send(Uint8Array.of(0xc0, 0)), 20000);
-            setUp(true);
+            post(); setUp(true);
           } else if (type === 3) {
             onData(body.slice(2 + (body[0] << 8 | body[1])));
           }
@@ -75,12 +77,13 @@
     return {
       get up() { return up; },
       send(bytes) { if (up && ws.readyState === 1) ws.send(packet(0x30, [...str(topic), ...bytes])); },
+      leaveNote(bytes) { note = bytes; if (up && ws.readyState === 1) post(); },
       wake() { if (!up || ws.readyState !== 1) { wait = 1000; const old = ws; ws = null; try { old.close(); } catch {} clearInterval(ping); setUp(false); open(); } },
       stop() { stopped = true; clearTimeout(retry); clearInterval(ping); ws.close(); },
     };
   }
 
-  // join(code, 自己的 id, 收到訊息, 連線狀態改變) → { send, wake, stop, online }
+  // join(code, 自己的 id, 收到訊息, 連線狀態改變) → { send, note, wake, stop, online }
   async function join(code, me, onMessage, onStatus) {
     const { key, topic } = await derive(code);
     const seen = new Set();
@@ -96,16 +99,24 @@
         if (m && m.from !== me && (!m.to || m.to === me)) onMessage(m);
       } catch { /* 不是我們的訊息，忽略 */ }
     }
+    async function seal(m) {
+      const iv = rnd(12);
+      const body = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify({ ...m, from: me }))));
+      const out = new Uint8Array(12 + body.length); out.set(iv); out.set(body, 12);
+      return out;
+    }
     const status = () => onStatus(links.some(l => l.up));
     const links = [];
     for (const u of RELAYS) links.push(relay(u, topic, onData, status));
     return {
       get online() { return links.some(l => l.up); },
       async send(m) {
-        const iv = rnd(12);
-        const body = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify({ ...m, from: me }))));
-        const out = new Uint8Array(12 + body.length); out.set(iv); out.set(body, 12);
+        const out = await seal(m);
         links.forEach(l => l.send(out));
+      },
+      async note(m) {
+        const out = m ? await seal(m) : new Uint8Array(0);
+        links.forEach(l => l.leaveNote(out));
       },
       wake() { links.forEach(l => l.wake()); },
       stop() { links.forEach(l => l.stop()); },
