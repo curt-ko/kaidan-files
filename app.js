@@ -49,9 +49,9 @@ function home(code = '') {
   app.innerHTML = `<div class="lobby"><header class="glass">${cover}<p>${motto}</p></header>
   <div class="desk">${wall}<section class="sheet">
     ${code ? '' : `<div class="tabs" role="tablist"><button role="tab" id="t-friend" aria-selected="${!bot}">${Icons.Users}跟朋友玩</button><button role="tab" id="t-bot" aria-selected="${bot}">${Icons.Cpu}跟電腦玩</button></div>`}
+    <button class="help" id="help">${Icons.BookOpen}規則</button>
     <button class="learn" id="learn">${Icons.GraduationCap}<span><b>新手教學</b><small>第一次玩？跟著打一局就會</small></span>${Icons.ArrowRight}</button>
     ${code ? invited() : bot ? withBot() : withFriend()}
-    <button class="link" id="help">${Icons.BookOpen}規則</button>
   </section></div></div>`;
   const name = () => { const n = cleanName($('#name').value) || '調查員'; store.set('name', n); return n; };
   const on = (id, f) => { const el = $(id); if (el) el.onclick = f; };
