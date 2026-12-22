@@ -101,8 +101,8 @@ fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3
 }
 /* 電腦：照片鋪滿整個視窗，右上角是工具列；標題與教學在左、一手牌在右，下面橫著攤開兩種玩法 */
 @media(min-width:860px) and (min-height:521px){
-  .lobby{--edge:max(clamp(28px,5vw,96px),(100vw - 1640px)/2);grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr) auto auto;column-gap:10px;padding:clamp(12px,2.4dvh,26px) var(--edge) clamp(18px,4dvh,48px)}
-  .hall{--dusk:linear-gradient(#000 calc(45dvh - 135px),#0000 calc(100dvh - 235px));height:max(100dvh - 235px,46vw);-webkit-mask:var(--dusk);mask:var(--dusk)}
+  .lobby{--edge:max(clamp(28px,5vw,96px),(100vw - 1640px)/2);grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr) auto auto;column-gap:10px;--head:clamp(14px,14dvh - 56px,84px);--foot:clamp(24px,18dvh - 66px,120px);padding:var(--head) var(--edge) var(--foot)}
+  .hall{--dusk:linear-gradient(#000 calc(45dvh - 135px),#0000 calc(100dvh - 210px - var(--foot)*.7));height:max(100dvh - 210px - var(--foot)*.7,46vw);-webkit-mask:var(--dusk);mask:var(--dusk)}
   .hands{display:block;position:absolute;inset:0;z-index:-1;pointer-events:none;-webkit-mask:linear-gradient(#000 40%,#0000 66%);mask:linear-gradient(#000 40%,#0000 66%)}
   .hands img{position:absolute;height:auto;max-width:none;will-change:transform,opacity}
   .lobby>.lang{position:static;grid-area:1/3}
@@ -146,7 +146,7 @@ fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3
   .roomcode{justify-self:start;font-size:clamp(46px,6.2vw,116px);line-height:1}
 }
 /* 視窗比較窄：四種強度排成兩排 */
-@media(min-width:860px) and (max-width:1180px) and (min-height:521px){.modes:not(.invite){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.open>*{flex-basis:170px}.levels{grid-template-columns:1fr 1fr}.levels label{min-height:66px;padding:8px 14px}.levels b{font-size:18px}.hell .eye{top:9px}}
+@media(min-width:860px) and (max-width:1180px) and (min-height:521px){.lobby{--head:clamp(14px,10dvh - 46px,64px);--foot:clamp(24px,16dvh - 72px,104px)}.modes:not(.invite){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.open>*{flex-basis:170px}.levels{grid-template-columns:1fr 1fr}.levels label{min-height:66px;padding:8px 14px}.levels b{font-size:18px}.hell .eye{top:9px}}
 @media(min-width:860px) and (max-width:1060px) and (min-height:521px){.mode>label{grid-column:1/-1}}
 @media(min-width:1500px) and (min-height:860px){.sheet label{font-size:17px}.sheet fieldset label{font-size:18px}.sheet .open>*,.sheet .rounds label,.enter button,.sheet input[type=text]{min-height:56px;font-size:18px}.levels label{min-height:124px;padding:16px 18px}.levels b{font-size:23px}.sheet .levels small{font-size:17px}.learn b{font-size:22px}.sheet .learn small{font-size:17px}.mode,.mode.off{gap:18px}.qr{width:210px;height:210px}}
 
