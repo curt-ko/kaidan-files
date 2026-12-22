@@ -23,6 +23,8 @@ const { face, scene } = Art;
 const cardName = id => E.PLACES[E.colorOf(id)] + ' ' + (E.valueOf(id) || '懸賞協議');
 const card = (id, cls = '') => `<div class="card k${E.colorOf(id)} ${cls}">${face(id)}</div>`;
 
+for (const el of document.querySelectorAll('[data-cards]')) el.innerHTML = el.dataset.cards.split(' ').map(id => card(+id)).join(''); // 規則頁的示範牌
+
 let toastT;
 function toast(t, sound = 'error') { Sound.play(sound); const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600); }
 

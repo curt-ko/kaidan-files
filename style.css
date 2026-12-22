@@ -193,6 +193,31 @@ dialog,.result,#coach{color-scheme:light;background:var(--fog);color:var(--ink);
 dialog,.result{border:0;padding:24px;width:min(calc(100vw - 24px),540px);max-height:calc(100dvh - 24px);overflow:auto}
 dialog::backdrop{background:#070d0fd9}
 dialog h2{margin:0 0 8px;font-size:28px;line-height:1.25}dialog h3{margin:18px 0 2px;font-size:19px}dialog p,dialog ol,dialog ul{margin:4px 0}dialog ol,dialog ul{padding-left:1.4em}dialog form{margin-top:18px}
+/* 規則頁：內容自己捲動，「知道了」固定在底部 */
+#rules{padding:0;overflow:hidden}
+#rules[open]{display:flex;flex-direction:column}
+.book{overflow:auto;padding:24px 24px 20px;line-height:1.6}
+.book h2{margin:0;font-size:30px}.book h3{margin:0 0 10px;font-size:20px;line-height:1.35}
+.book section{margin-top:30px}
+.book p{margin:0}.keep{display:inline-block}.book header p{margin-top:4px}
+#rules form{margin:0;padding:12px 24px max(16px,env(safe-area-inset-bottom));box-shadow:0 -1px #0f191c26}#rules form button{width:100%}
+.ex{--cw:36px;--ch:46px;display:flex;gap:4px}
+.ex .card{flex:none;border-radius:6px;box-shadow:none}.ex .card .n{left:5px;top:4px;font-size:20px;line-height:20px}.ex .card .n.g{left:4px;font-size:14px}.ex .card :is(.i,.eye){display:none}
+.ex.big{--ch:72px;gap:6px;margin-bottom:12px}.ex.big .card{flex:0 1 58px}.ex.big .card .eye{display:block}
+.steps{list-style:none;counter-reset:s;display:grid;gap:12px}.book .steps,.book .ways{margin:0;padding:0}
+.steps li{counter-increment:s;position:relative;padding-left:46px}.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--fog);font-weight:900;line-height:1}
+.steps b{display:block;font-size:18px;line-height:1.45}
+.ways{list-style:none;display:grid;gap:10px}.ways li{display:grid;grid-template-columns:116px 1fr;gap:14px;align-items:center;line-height:1.4}
+.no .card:last-child::after{content:"";position:absolute;left:10px;bottom:5px;width:15px;height:15px;background:linear-gradient(45deg,#0000 43%,#fff 43% 57%,#0000 57%),linear-gradient(-45deg,#0000 43%,#fff 43% 57%,#0000 57%)}
+.book table{width:100%;margin:10px 0 12px;border-collapse:collapse}
+.book th,.book td{padding:9px 0;border-top:1px solid #0f191c26;vertical-align:top}.book tr:last-child>*{border-bottom:1px solid #0f191c26}
+.book th{text-align:left;font-weight:500;line-height:1.45}.book small{display:block;font-size:15px;font-weight:400;color:#3b494a}
+.book td{padding-left:12px;text-align:right;font-size:19px;font-weight:800;line-height:1.3;white-space:nowrap}.book td span{margin-right:12px;font-size:15px;font-weight:400;color:#3b494a}
+.book .eg{margin-top:14px;padding:14px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}.book .eg p{font-size:18px;white-space:nowrap}.book .eg b{font-size:20px;font-weight:900}
+@media(max-width:350px){.book,#rules form{padding-inline:18px}.ways li{grid-template-columns:1fr;gap:4px}}
+@media(min-width:600px){#rules{width:600px}.book{padding:28px 32px 24px}#rules form{padding-inline:32px}}
+@media(min-width:760px) and (min-height:760px){#rules{width:min(calc(100vw - 32px),960px)}.book{columns:2;column-gap:44px}.book header{column-span:all;margin-bottom:20px}.book section{break-inside:avoid;margin:0 0 20px}#rules form button{display:block;width:240px;margin-left:auto}}
+@media(max-height:520px){.book{padding-top:16px}.book section{margin-top:22px}#rules form{padding-block:8px}#rules form button{min-height:44px}}
 dialog button:not(.main),.result button:not(.main){background:#ccd5ce;color:var(--ink)}
 .result .link,#coach .link{background:none!important;color:var(--ink)}
 .eg{background:#d3dbd4;border-radius:10px;padding:10px 14px}
