@@ -61,6 +61,7 @@ python3 -m http.server 8765 --bind 127.0.0.1
 | `engine.js` | 規則、計分、給各玩家看的內容 |
 | `bot.js` | 電腦對手的四個強度 |
 | `brain.js` | 地獄難度的神經網路（由 `tools/brain` 產生） |
+| `fonts/` | 字體（只收遊戲用到的字）；改了文字就重跑 `tools/build-fonts.py` |
 | `lesson.js` | 新手教學的牌局與每一步說明 |
 | `net.js` | 房號配對、加密、中繼站連線 |
 | `art.js` | 眼睛與牌面，以及背景、地點照片的位置 |

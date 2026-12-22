@@ -398,7 +398,7 @@ function result() {
   const title = done ? (me === op ? '平手，兩份報告都存查' : me > op ? '結案，你贏了' : `<span>${who}</span><span>先結案了</span>`) : a === b ? `第 ${v.round} 局平手` : `<span>第 ${v.round} 局，</span><span>${a > b ? '你' : who}領先 ${Math.abs(a - b)} 分</span>`;
   const row = (h, x, y, c = '') => `<tr class="${c}"><th scope="row">${h}</th><td>${x}</td><td>${y}</td></tr>`;
   const pts = (p, c) => v.exp[p][c].length ? signed(E.scoreRoute(v.exp[p][c])) : '–';
-  return `<div class="veil"><section class="result" role="dialog" aria-label="計分"><h2>${title}</h2>
+  return `<div class="veil"><section class="result" role="dialog" aria-label="計分">${done ? `<div class="stamp" aria-hidden="true">${me === op ? '懸案' : me > op ? '破案' : '失蹤'}</div>` : ''}<h2>${title}</h2>
     <table><thead><tr><th></th><th scope="col">你</th><th scope="col">${who}</th></tr></thead><tbody>
     ${E.PLACES.map((p, c) => row(`<span class="sw k${c}">${Icons[Art.ICON[c]]}</span>${p}`, pts(0, c), pts(1, c))).join('')}
     ${v.rounds > 1 ? row('這一局', signed(a), signed(b)) : ''}${row('總分', signed(me), signed(op), 'sum')}</tbody></table>
