@@ -59,12 +59,17 @@ static void redeal(G*g,int p,R*r){uint8_t u[65];int n=0,o=1-p,need=0;
 // 困難：跟 bot.js 的 search 同樣做法，固定推演輪數
 typedef struct{int a;float x;double t,q;int n;}CD;
 static int cdx(const void*a,const void*b){float x=((CD*)a)->x,y=((CD*)b)->x;return x<y?1:x>y?-1:0;}
-static int hard(const G*g,int p,int rounds,R*r){LS L;quick(g,p,&OLD,&L);CD c[96];int n=0;for(int i=0;i<L.na;i++)for(int j=0;j<L.nd;j++)if((L.a[i].a&128)||L.d[j].a!=(L.a[i].a&127)/13)c[n++]=(CD){L.a[i].a|L.d[j].a<<8,L.a[i].x+L.d[j].x,0,0,0};
- qsort(c,n,sizeof*c,cdx);if(n>12)n=12;
- for(int t=0;t<rounds&&n>1;t++){G d=*g;redeal(&d,p,r);for(int i=0;i<n;i++){G e=d;mv(&e,p,c[i].a);for(int q=1-p,k=0;e.deck>0&&k<160;q=1-q,k++)mv(&e,q,quick(&e,q,&OLD,0));int z=marg(&e,p);c[i].t+=z;c[i].q+=z*z;c[i].n++;}
-  if(t%25==24){double se[12];for(int i=0;i<n;i++){double m=c[i].t/c[i].n;c[i].x=m;}qsort(c,n,sizeof*c,cdx);for(int i=0;i<n;i++){double v=c[i].q/c[i].n-c[i].x*c[i].x;se[i]=sqrt((v>1?v:1)/c[i].n);}
+typedef struct{G g;CD c[96];int p,n,t;R r;}HS;
+static void hbegin(HS*h,const G*g,int p,u64 seed){LS L;quick(g,p,&OLD,&L);CD*c=h->c;int n=0;for(int i=0;i<L.na;i++)for(int j=0;j<L.nd;j++)if((L.a[i].a&128)||L.d[j].a!=(L.a[i].a&127)/13)c[n++]=(CD){L.a[i].a|L.d[j].a<<8,L.a[i].x+L.d[j].x,0,0,0};
+ qsort(c,n,sizeof*c,cdx);h->n=n>12?12:n;h->g=*g;h->p=p;h->t=0;h->r.s=seed;}
+// 再推演 m 輪；回傳 1 = 只剩一個選項
+static int hstep(HS*h,int m){CD*c=h->c;int n=h->n,p=h->p;
+ for(;m>0&&n>1;m--,h->t++){G d=h->g;redeal(&d,p,&h->r);for(int i=0;i<n;i++){G e=d;mv(&e,p,c[i].a);for(int q=1-p,k=0;e.deck>0&&k<160;q=1-q,k++)mv(&e,q,quick(&e,q,&OLD,0));int z=marg(&e,p);c[i].t+=z;c[i].q+=z*z;c[i].n++;}
+  if(h->t%25==24){double se[12];for(int i=0;i<n;i++)c[i].x=c[i].t/c[i].n;qsort(c,n,sizeof*c,cdx);for(int i=0;i<n;i++){double v=c[i].q/c[i].n-c[i].x*c[i].x;se[i]=sqrt((v>1?v:1)/c[i].n);}
    int k=1;for(int i=1;i<n;i++)if(c[i].x+1.5*se[i]>=c[0].x-1.5*se[0])c[k++]=c[i];n=k;}}
- for(int i=0;i<n;i++)if(c[i].n)c[i].x=c[i].t/c[i].n;qsort(c,n,sizeof*c,cdx);return c[0].a;}
+ h->n=n;return n<2;}
+static int hbest(HS*h){for(int i=0;i<h->n;i++)if(h->c[i].n)h->c[i].x=h->c[i].t/h->c[i].n;qsort(h->c,h->n,sizeof(CD),cdx);return h->c[0].a;}
+static int hard(const G*g,int p,int rounds,R*r){HS h;hbegin(&h,g,p,rn(r));hstep(&h,rounds);return hbest(&h);}
 // ---- 神經網路：每個地點共用同一個編碼器，相加後再過一層 ----
 #define NI 128
 #define H1 96
@@ -85,20 +90,28 @@ static void feat(const G*g,int p,int c,int fromDeck,float*x){int o=1-p;memset(x,
 static void enc(const NET*w,const float*x,float*h1,float*h2){memcpy(h1,w->ab,sizeof w->ab);for(int i=0;i<NI;i++){float v=x[i];if(v)for(int j=0;j<H1;j++)h1[j]+=v*w->a[i][j];}
  memcpy(h2,w->bb,sizeof w->bb);for(int j=0;j<H1;j++){float v=h1[j]=h1[j]>0?h1[j]:0;if(v)for(int k=0;k<H2;k++)h2[k]+=v*w->b[j][k];}for(int k=0;k<H2;k++)h2[k]=h2[k]>0?h2[k]:0;}
 static float head(const NET*w,const float*s,float*h3){memcpy(h3,w->cb,sizeof w->cb);for(int k=0;k<H2;k++){float v=s[k];if(v)for(int j=0;j<H3;j++)h3[j]+=v*w->c[k][j];}float y=w->db;for(int j=0;j<H3;j++){h3[j]=h3[j]>0?h3[j]:0;y+=h3[j]*w->d[j];}return y;}
+// 只補上跟 base 不同的輸入，不必整個重算；out 是投影到第三層的結果（相加後才過 ReLU，所以能直接加減）
+static inline void l2(const NET*w,const float*p1,float*out){float h2[H2];memcpy(h2,w->bb,sizeof h2);for(int j=0;j<H1;j++){float v=p1[j];if(v>0)for(int k=0;k<H2;k++)h2[k]+=v*w->b[j][k];}
+ memset(out,0,H3*4);for(int k=0;k<H2;k++){float v=h2[k];if(v>0)for(int j=0;j<H3;j++)out[j]+=v*w->c[k][j];}}
+static inline void delta(const NET*w,const float*x,const float*bx,const float*bp,float*p1,float*out){memcpy(p1,bp,H1*4);for(int i=0;i<NI;i++){float v=x[i]-bx[i];if(v)for(int j=0;j<H1;j++)p1[j]+=v*w->a[i][j];}l2(w,p1,out);}
+static inline float top3(const NET*w,const float*s){float y=w->db;for(int j=0;j<H3;j++)y+=(s[j]>0?s[j]:0)*w->d[j];return y;}
 // 列出 p 的所有動作與估值（單位：分）。回傳動作數
-static int evals(const NET*w,const G*g0,int p,AX*out){G g=*g0;float E[2][5][H2],S[2][H2],x[NI],h1[H1],h3[H3];int n=0;memset(S,0,sizeof S);
- for(int f=0;f<2;f++){g.deck=g0->deck-f;for(int c=0;c<5;c++){feat(&g,p,c,f,x);enc(w,x,h1,E[f][c]);for(int k=0;k<H2;k++)S[f][k]+=E[f][c][k];}}
- g.deck=g0->deck;float D[5][H2];// 只拿棄置區 c 的牌
- for(int c=0;c<5;c++)if(g.dl[c]){int j=g.dp[c][--g.dl[c]];g.dm[c]&=~(1<<j);g.h[p][c]|=1<<j;g.kn[p][c]|=1<<j;feat(&g,p,c,0,x);enc(w,x,h1,D[c]);g.dl[c]++;g.dm[c]|=1<<j;g.h[p][c]&=~(1<<j);g.kn[p][c]&=~(1<<j);}
+static int evals(const NET*w,const G*g0,int p,AX*out){G g=*g0;float X[2][5][NI],P1[2][5][H1],E[2][5][H3],S[2][H3],D[5][H3],x[NI],t1[H1];int n=0;
+ for(int f=0;f<2;f++){g.deck=g0->deck-f;memcpy(S[f],w->cb,sizeof S[f]);for(int c=0;c<5;c++){feat(&g,p,c,f,X[f][c]);
+   if(f)delta(w,X[1][c],X[0][c],P1[0][c],P1[1][c],E[1][c]);
+   else{memcpy(P1[0][c],w->ab,sizeof w->ab);for(int i=0;i<NI;i++){float v=X[0][c][i];if(v)for(int j=0;j<H1;j++)P1[0][c][j]+=v*w->a[i][j];}l2(w,P1[0][c],E[0][c]);}
+   for(int k=0;k<H3;k++)S[f][k]+=E[f][c][k];}}
+ g.deck=g0->deck;// D[c]：只拿棄置區 c 的牌，先扣掉原本的 E
+ for(int c=0;c<5;c++)if(g.dl[c]){int j=g.dp[c][--g.dl[c]];g.dm[c]&=~(1<<j);g.h[p][c]|=1<<j;g.kn[p][c]|=1<<j;feat(&g,p,c,0,x);delta(w,x,X[0][c],P1[0][c],t1,D[c]);for(int q=0;q<H3;q++)D[c][q]-=E[0][c][q];g.dl[c]++;g.dm[c]|=1<<j;g.h[p][c]&=~(1<<j);g.kn[p][c]&=~(1<<j);}
  for(int c=0;c<5;c++){int sb=0;for(int m=g0->h[p][c];m;m&=m-1){int k=__builtin_ctz(m);if(k<3){if(sb)continue;sb=1;}int v=num(k);
   for(int pl=0;pl<2;pl++){if(pl&&!canp(g0,p,c,k))continue;G t=*g0;t.h[p][c]&=~(1<<k);t.kn[p][c]&=~(1<<k);
    if(pl){t.e[p][c]|=1<<k;t.top[p][c]=v;t.n[p][c]++;if(k<3)t.b[p][c]++;t.s[p][c]+=v;}else{t.dp[c][t.dl[c]++]=k;t.dm[c]|=1<<k;}
-   int code=c*13+k|pl<<7;float e2[H2],s[H2];
+   int code=c*13+k|pl<<7;float e2[H3],s[H3];
    if(g0->deck==1)out[n++]=(AX){marg(&t,p),code|5<<8};
-   else{t.deck=g0->deck-1;feat(&t,p,c,1,x);enc(w,x,h1,e2);for(int q=0;q<H2;q++)s[q]=S[1][q]-E[1][c][q]+e2[q];out[n++]=(AX){head(w,s,h3)*SC,code|5<<8};}
-   t.deck=g0->deck;int any=0;for(int d=0;d<5;d++)any|=g0->dl[d]&&d!=c;if(any){feat(&t,p,c,0,x);enc(w,x,h1,e2);}
-   for(int d=0;d<5;d++){if(!g0->dl[d])continue;if(d==c){if(!pl)continue;G u=t;int j=u.dp[c][--u.dl[c]];u.dm[c]&=~(1<<j);u.h[p][c]|=1<<j;u.kn[p][c]|=1<<j;float e3[H2];feat(&u,p,c,0,x);enc(w,x,h1,e3);for(int q=0;q<H2;q++)s[q]=S[0][q]-E[0][c][q]+e3[q];}
-    else for(int q=0;q<H2;q++)s[q]=S[0][q]-E[0][c][q]-E[0][d][q]+e2[q]+D[d][q];
-    out[n++]=(AX){head(w,s,h3)*SC,code|d<<8};}}}}
+   else{t.deck=g0->deck-1;feat(&t,p,c,1,x);delta(w,x,X[1][c],P1[1][c],t1,e2);for(int q=0;q<H3;q++)s[q]=S[1][q]-E[1][c][q]+e2[q];out[n++]=(AX){top3(w,s)*SC,code|5<<8};}
+   t.deck=g0->deck;int any=0;for(int d=0;d<5;d++)any|=g0->dl[d]&&d!=c;if(any){feat(&t,p,c,0,x);delta(w,x,X[0][c],P1[0][c],t1,e2);for(int q=0;q<H3;q++)e2[q]+=S[0][q]-E[0][c][q];}
+   for(int d=0;d<5;d++){if(!g0->dl[d])continue;if(d==c){if(!pl)continue;G u=t;int j=u.dp[c][--u.dl[c]];u.dm[c]&=~(1<<j);u.h[p][c]|=1<<j;u.kn[p][c]|=1<<j;feat(&u,p,c,0,x);delta(w,x,X[0][c],P1[0][c],t1,s);for(int q=0;q<H3;q++)s[q]+=S[0][q]-E[0][c][q];}
+    else for(int q=0;q<H3;q++)s[q]=e2[q]+D[d][q];
+    out[n++]=(AX){top3(w,s)*SC,code|d<<8};}}}}
  return n;}
 static int greedy(const NET*w,const G*g,int p){AX a[100];int n=evals(w,g,p,a),b=0;for(int i=1;i<n;i++)if(a[i].x>a[b].x)b=i;return a[b].a;}

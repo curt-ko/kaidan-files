@@ -128,7 +128,7 @@
         live.sort((a, b) => b.m - a.m);
         live = live.filter(a => a.m + 1.5 * a.se >= live[0].m - 1.5 * live[0].se);
       }
-      yield { a: live[0], round, sure: live.length === 1 };
+      yield { a: live[0], round, sure: live.length === 1, work: round + 1 };
     }
   }
 
@@ -255,7 +255,7 @@
         if (live.every(a => a.c === top.c)) live = [top];
       }
       const c = live[0].c;
-      yield { a: { card: c & 127, to: c & 128 ? 'play' : 'discard', draw: c >> 8 === 5 ? 'deck' : c >> 8 }, round, sure: live.length === 1 };
+      yield { a: { card: c & 127, to: c & 128 ? 'play' : 'discard', draw: c >> 8 === 5 ? 'deck' : c >> 8 }, round, sure: live.length === 1, work: round * 20 };
     }
   }
 
@@ -270,25 +270,50 @@
   }
 
   const strip = a => ({ card: a.card, to: a.to, draw: a.draw });
-  const plan = (v, level, known, rnd, shown) => level < 3 ? search(v, known, rnd) : Brain && Brain.load() ? Brain.think(v, known, shown, rnd) : deep(v, known, rnd);
-  const TIME = [0, 0, 900, 1800]; // 每手最多想幾毫秒
-  // 同步版（測試用）：困難與地獄以推演次數為限；給 ms 就改用時間，跟遊戲裡一樣
-  function pick(v, level, { known = [], shown = [], rounds = 60, ms = 0, rnd = Math.random } = {}) {
+  const plan = (v, level, known, rnd, shown) => { const net = Brain && Brain.load(); return level < 3 ? net ? Brain.hard(v, known, rnd) : search(v, known, rnd) : net ? Brain.think(v, known, shown, rnd) : deep(v, known, rnd); };
+  // 想滿固定的量才出手，手機和電腦才會一樣強。困難算推演輪數，地獄算神經網路估值次數
+  const WORK = [0, 0, 4000, 20000];
+  const TIME = [0, 0, 4000, 5000]; // 裝置太慢時，最多想幾毫秒
+  const enough = (x, level) => x.sure || x.work >= WORK[level];
+  // 同步版（測試用）：給 rounds 就只推演那麼多輪，給 ms 就限時
+  function pick(v, level, { known = [], shown = [], rounds = Infinity, ms = Infinity, rnd = Math.random } = {}) {
     if (level < 2) return dull(fromView(v), DULL[level], rnd);
     let r; const t = performance.now();
-    for (const x of plan(v, level, known, rnd, shown)) { r = x; if (x.sure || (ms ? x.round >= 24 && performance.now() - t >= ms : x.round >= rounds - 1)) break; }
+    for (const x of plan(v, level, known, rnd, shown)) { r = x; if (enough(x, level) || x.round >= rounds - 1 || (x.round >= 24 && performance.now() - t >= ms)) break; }
     return strip(r.a);
   }
-  // 畫面用：分小段計算，不卡住動畫
+  // 畫面用：交給背景執行緒，地獄由好幾個一起想；裝置不支援才在畫面這邊分小段計算
+  let crew;
+  function team() {
+    if (crew !== undefined) return crew;
+    try {
+      const ver = document.querySelector('script[src*="bot.js"]').src.split('?')[1] || '';
+      crew = Array.from({ length: Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 2) - 1)) }, () => new Worker('worker.js?' + ver));
+    } catch { crew = null; }
+    return crew;
+  }
+  let serial = 0;
+  const ask = (w, m) => new Promise((ok, no) => {
+    const id = ++serial, hear = e => { if (e.data.id === id) { w.removeEventListener('message', hear); ok(e.data.r); } }; // 中途離開再開新局時，不會收到舊的回覆
+    w.addEventListener('message', hear); w.onerror = no; w.postMessage({ ...m, id });
+  });
   function think(v, level, known = [], ms = TIME[level], shown = []) {
     if (level < 2) return Promise.resolve(pick(v, level));
+    const all = Brain && Brain.load() && typeof Worker !== 'undefined' && typeof document !== 'undefined' && team();
+    if (!all) return alone(v, level, known, ms, shown);
+    const some = level === 2 ? all.slice(0, 1) : all, only = level === 3 && Brain.stall(v);
+    return Promise.all(some.map(w => ask(w, { v, level, known, shown, only, ms, work: Math.ceil(WORK[level] / some.length) })))
+      .then(r => level === 2 ? r[0] : Brain.merge(r))
+      .catch(() => { all.forEach(w => w.terminate()); crew = null; return alone(v, level, known, ms, shown); });
+  }
+  function alone(v, level, known, ms, shown) {
     return new Promise(done => {
       const it = plan(v, level, known, Math.random, shown); let spent = 0, r;
       const step = () => {
         const t = performance.now(); let used = 0;
-        do { r = it.next().value; used = performance.now() - t; } while (used < 8);
+        do { r = it.next().value; used = performance.now() - t; } while (used < 8 && !enough(r, level));
         spent += used;
-        if (r.sure || (spent >= ms && r.round >= 24)) done(strip(r.a)); else setTimeout(step, 4);
+        if (enough(r, level) || (spent >= ms && r.round >= 24)) done(strip(r.a)); else setTimeout(step, 4);
       };
       step();
     });
