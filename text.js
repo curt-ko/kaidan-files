@@ -65,6 +65,8 @@
     connecting: ['正在連線…', 'Connecting…'],
     waitGuest: ['等對手進來，會自動開始', 'Starts when your opponent joins'],
     waitHost: ['等開房的人回應…', 'Waiting for the host…'],
+    mine: ['這是你開的房間', 'This is your own room'],
+    mineWhy: ['房間是在這個瀏覽器開的，所以你是房主。想試試加入，請換一支手機，或開無痕視窗。', 'You opened it in this browser, so you’re the host. To try joining, use another phone or a private window.'],
     noRoom: ['找不到房間', 'Can’t find room'],
     noRoomWhy: ['房號可能打錯了，請跟朋友核對。如果沒打錯，請對方打開遊戲，連上就會自動開始。', 'The code may be wrong, so check it with your friend. If it’s right, ask them to open the game and it will start by itself.'],
     retype: ['重新輸入房號', 'Try another code'],

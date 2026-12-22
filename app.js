@@ -126,14 +126,16 @@ function home(code = '') {
 const known = code => ['room3', 'trying'].map(store.get).find(r => r && r.code === code);
 function joinRoom(code, name) {
   const old = known(code);
-  enter(old ? { ...old, name } : { role: 'guest', code, id: Net.newId(), name });
+  enter(old ? { ...old, name } : { role: 'guest', code, id: Net.newId(), name }, true);
 }
 
 // ---- 進房與連線 ----
-async function enter(room) {
+// typed：輸入房號或點邀請連結進來的。如果是同一個瀏覽器開的房間，要說明為什麼你是房主
+let ownRoom = false;
+async function enter(room, typed = false) {
   if (!globalThis.crypto?.subtle) return toast(W.needHttps);
   const mine = ++session;
-  endFx(); endOwn(); S = room; view = null; seenAt = 0; notice = ''; wasOn = false; clearMove(); clearTimeout(lateT); lateT = 0; late = false; noted = 0;
+  endFx(); endOwn(); S = room; view = null; seenAt = 0; notice = ''; wasOn = false; clearMove(); clearTimeout(lateT); lateT = 0; late = false; noted = 0; ownRoom = typed && S.role === 'host';
   save(); history.replaceState(null, '', '#' + S.code);
   if (S.role === 'host' && S.game) view = E.view(S.game, 0);
   render();
@@ -374,7 +376,7 @@ function render() {
   // 等太久：中繼站上有一天內的字條，或以前連上過，代表房間是真的、只是房主不在；沒有就多半是房號打錯
   const stuck = late && up && !notice && S.role === 'guest', away = stuck && (S.met || Date.now() - noted < 864e5), lost = stuck && !away;
   app.innerHTML = `<div class="lobby">${switcher()}${cover()}<div class="desk"><section class="sheet">
-    ${S.role === 'host' ? `<h2>${W.sendCode}</h2><div class="roomcode num">${S.code}</div><div class="qr"></div>
+    ${S.role === 'host' ? `<h2>${ownRoom ? W.mine : W.sendCode}</h2>${ownRoom ? `<p>${W.mineWhy}</p>` : ''}<div class="roomcode num">${S.code}</div><div class="qr"></div>
       <button class="main" id="share">${navigator.share ? Icons.Share + W.share : Icons.Copy + W.copy}</button>` : `<h2>${lost ? W.noRoom : away ? W.hostAway : W.joining} <span class="num">${esc(S.code)}</span></h2>`}
     ${lost ? `<p>${W.noRoomWhy}</p><button class="main" id="retype">${W.retype}</button>` : `${away ? `<p>${W.hostAwayWhy}</p>` : ''}<p class="wait"><span class="dot ${up ? 'on' : ''}"></span>${notice === 'full' ? W.roomFull : !up ? W.connecting : S.role === 'host' ? W.waitGuest : away ? W.waitAway : W.waitHost}</p>`}
     <button class="link" id="back">${W.goHome}</button></section></div></div>`;
@@ -601,13 +603,13 @@ addEventListener('keydown', e => {
 $('#leave').addEventListener('close', e => { if (e.target.returnValue === 'yes') leave(); e.target.returnValue = ''; });
 
 // ---- 開始：網址帶房號就直接加入；重新整理會自動回到原本的房間 ----
-function boot() {
+function boot(typed = performance.getEntriesByType('navigation')[0]?.type === 'navigate') {
   const code = Net.cleanCode(location.hash.slice(1)), old = known(code);
   if (location.hash === '#learn') learn();
   else if (location.hash === '#solo' && store.get('solo')?.game) enterSolo(store.get('solo'));
-  else if (code.length === 6 && old) enter(old);
+  else if (code.length === 6 && old) enter(old, typed);
   else home(code.length === 6 ? code : '');
 }
-addEventListener('hashchange', () => { const c = Net.cleanCode(location.hash.slice(1)); if (c.length === 6 && (!S || S.code !== c)) { session++; net?.stop(); net = null; S = null; view = null; boot(); } });
+addEventListener('hashchange', () => { const c = Net.cleanCode(location.hash.slice(1)); if (c.length === 6 && (!S || S.code !== c)) { session++; net?.stop(); net = null; S = null; view = null; boot(true); } });
 boot();
 }
