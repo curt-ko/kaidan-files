@@ -8,7 +8,7 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 ROOT=Path(__file__).resolve().parent.parent
 URL='https://raw.githubusercontent.com/google/fonts/main/ofl/chironheihk/'
-src=''.join((ROOT/f).read_text() for f in ['index.html','app.js','art.js','lesson.js','bot.js','engine.js'])
+src=''.join((ROOT/f).read_text() for f in ['text.js','lesson.js','app.js','art.js'])
 src=re.sub(r'(?m)(^|\s)//.*$|/\*.*?\*/|<!--.*?-->','',src)
 chars=sorted({c for c in src if ord(c)>126}|{chr(i) for i in range(32,127)}|set('，。、：；！？「」『』（）…—–−×＝＋％●'))
 (ROOT/'fonts/chars.txt').write_text(''.join(chars))

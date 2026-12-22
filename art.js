@@ -13,12 +13,12 @@ document.body.prepend(defs.firstChild);
 const VEINS = 'M4 20l9-2 4 2M8 23l8 0 3 2M56 20l-9-2-4 2M52 23l-8 0-3 2M12 14l6 3M48 14l-6 3';
 const shut = '<svg class="eye" viewBox="0 0 60 40" aria-hidden="true"><path d="M4 18Q30 31 56 18M12 23 8 30M21 26 19 33M30 27V35M39 26 41 33M48 23 52 30" fill="none" stroke="#140b0b" stroke-width="3" stroke-linecap="round"/></svg>';
 const eye = v => v === 1 ? shut : `<svg class="eye" viewBox="0 0 60 40" aria-hidden="true"><path d="${lid(v)}" fill="#f7f1e3"/><g clip-path="url(#lid${v})">${v >= 8 ? `<path d="${VEINS}" fill="none" stroke="#c3202c" stroke-width="1.200"/>` : ''}<circle cx="30" cy="20" r="10.500" fill="#c3202c"/><circle cx="30" cy="20" r="${2 + v * .32}" fill="#140b0b"/><circle cx="33.500" cy="16.500" r="1.800" fill="#fff"/></g><path d="${lid(v)}" fill="none" stroke="#140b0b" stroke-width="2.400" stroke-linejoin="round"/></svg>`;
-const seal = `<svg class="eye" viewBox="0 0 60 40" aria-hidden="true"><rect x="9" y="7" width="42" height="26" rx="3" fill="#f7f1e3" stroke="#140b0b" stroke-width="2"/><text x="30" y="26" text-anchor="middle" font-size="17" font-weight="900" fill="#c3202c">加倍</text></svg>`;
+const seal = () => `<svg class="eye" viewBox="0 0 60 40" aria-hidden="true"><rect x="${Lang.at ? 3 : 9}" y="7" width="${Lang.at ? 54 : 42}" height="26" rx="3" fill="#f7f1e3" stroke="#140b0b" stroke-width="2"/><text x="30" y="${Lang.at ? 25 : 26}" text-anchor="middle" font-size="${Lang.at ? 14.5 : 17}" font-weight="900" fill="#c3202c">${W.pactSeal}</text></svg>`;
 
 // 牌面：數字與地點圖示都靠左，手牌重疊時仍看得到
 function face(id) {
   const c = Engine.colorOf(id), v = Engine.valueOf(id);
-  return `<span class="n ${v ? 'num' : 'g'}">${v || '懸賞'}</span><span class="i">${Icons[ICON[c]]}</span>${v ? eye(v) : seal}`;
+  return `<span class="n ${v ? 'num' : 'g'}">${v || W.pactFace}</span><span class="i">${Icons[ICON[c]]}</span>${v ? eye(v) : seal()}`;
 }
 
 // 首頁：霧面玻璃後面的一排人

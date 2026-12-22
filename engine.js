@@ -3,7 +3,6 @@
   if (typeof module === 'object' && module.exports) module.exports = make();
   else root.Engine = make();
 })(typeof self !== 'undefined' ? self : this, function () {
-  const PLACES = ['地下鐵', '廢棄醫院', '深夜廣播', '山林禁區', '舊戲院'];
   const HAND = 8, COST = 20, BONUS_AT = 8, BONUS = 20;
 
   // 牌編號 0–64：每個地點 13 張，前 3 張是懸賞協議（數值 0），其餘是異常指數 1–10
@@ -53,19 +52,19 @@
   const scoreAll = routes => routes.reduce((a, r) => a + scoreRoute(r), 0);
   const sum = a => a.reduce((x, y) => x + y, 0);
 
-  // 動作 = { card, to: 'play' | 'discard', draw: 'deck' | 0–4 }。合法就改 s 並回傳 null，否則回傳原因且不改動
+  // 動作 = { card, to: 'play' | 'discard', draw: 'deck' | 0–4 }。合法就改 s 並回傳 null，否則回傳原因的代號（文字在 text.js 的 errors）且不改動
   function act(s, p, a) {
-    if (s.phase !== 'play') return '這一局已經結束';
-    if (s.turn !== p) return '還沒輪到你';
-    if (!a || !isCard(a.card) || !s.hands[p].includes(a.card)) return '手上沒有這張牌';
+    if (s.phase !== 'play') return 'over';
+    if (s.turn !== p) return 'turn';
+    if (!a || !isCard(a.card) || !s.hands[p].includes(a.card)) return 'card';
     const c = colorOf(a.card);
-    if (a.to !== 'play' && a.to !== 'discard') return '動作不正確';
-    if (a.to === 'play' && !canPlay(s.exp[p][c], a.card)) return '這張牌的異常指數太低';
+    if (a.to !== 'play' && a.to !== 'discard') return 'move';
+    if (a.to === 'play' && !canPlay(s.exp[p][c], a.card)) return 'low';
     if (a.draw !== 'deck') {
-      if (!Number.isInteger(a.draw) || a.draw < 0 || a.draw > 4) return '抽牌位置不正確';
-      if (a.to === 'discard' && a.draw === c) return '不能拿回剛丟掉的牌';
-      if (!s.disc[a.draw].length) return '這個棄置區是空的';
-    } else if (!s.deck.length) return '牌庫已經空了';
+      if (!Number.isInteger(a.draw) || a.draw < 0 || a.draw > 4) return 'move';
+      if (a.to === 'discard' && a.draw === c) return 'back';
+      if (!s.disc[a.draw].length) return 'empty';
+    } else if (!s.deck.length) return 'deck';
 
     s.hands[p].splice(s.hands[p].indexOf(a.card), 1);
     (a.to === 'play' ? s.exp[p][c] : s.disc[c]).push(a.card);
@@ -84,7 +83,7 @@
 
   // 下一局由總分高的人先走；平手就換人先走。整場結束後則重開一場
   function next(s, rand = randomInt) {
-    if (s.phase === 'play') return '這一局還沒結束';
+    if (s.phase === 'play') return 'playing';
     if (s.phase === 'matchEnd') { Object.assign(s, newMatch(s.rounds, rand, s.v + 1)); return null; }
     const a = sum(s.totals[0]), b = sum(s.totals[1]);
     s.round++; s.v++;
@@ -103,5 +102,5 @@
     };
   }
 
-  return { PLACES, colorOf, valueOf, canPlay, scoreRoute, scoreAll, sum, newMatch, act, next, view };
+  return { colorOf, valueOf, canPlay, scoreRoute, scoreAll, sum, newMatch, act, next, view };
 });

@@ -5,12 +5,6 @@
 })(typeof self !== 'undefined' ? self : this, function (E, Brain) {
   const COL = [], VAL = [];
   for (let i = 0; i < 65; i++) { COL.push(E.colorOf(i)); VAL.push(E.valueOf(i)); }
-  const LEVELS = [
-    { name: '簡單', who: '實習調查員', about: '剛學會規則，常常亂開檔案' },
-    { name: '普通', who: '資深調查員', about: '會算成本，穩穩累積分數' },
-    { name: '困難', who: '檔案室主任', about: '會推演幾十手，還會防你撿牌' },
-    { name: '地獄', who: '無名調查員', about: '每一手都想好幾種結局' },
-  ];
   // q 補牌機率折扣、pad 開檔要多出幾分才划算、gift 送牌給對手的代價、deck 抽牌庫的基本價值
   const P = { q: 0.8, pad: 3, gift: 0.5, deck: 3, tempo: 0.3, deny: 0.3 };
 
@@ -324,5 +318,5 @@
     if (last.got !== null && last.got !== undefined) k.push(last.got);
     return k;
   }
-  return { LEVELS, TIME, DULL, pick, think, remember };
+  return { TIME, DULL, pick, think, remember };
 });

@@ -1,0 +1,192 @@
+// 畫面上所有的文字，每一項都是 [中文, 英文]。教學的句子在 lesson.js，寫法相同。
+// 語言預設跟著系統；手動切換後記住，切回跟系統相同的語言就恢復自動。
+(function (root, make) {
+  if (typeof module === 'object' && module.exports) module.exports = make();
+  else { root.Lang = make(); root.W = root.Lang.words; }
+})(typeof self !== 'undefined' ? self : this, function () {
+  const PAIRS = {
+    title: ['怪談檔案調查', 'Kaidan Files'],
+    cover: ['<span>怪談</span><span>檔案調查</span>', 'Kaidan Files'],
+    motto: ['<span>兩名調查員，</span><span>五個不該去的地方</span>', '<span>Two investigators,</span> <span>five forbidden places</span>'],
+    about: ['雙人紙牌遊戲：調查五個怪談地點，比誰先把檔案追到底。可以跟朋友連線，也可以跟電腦玩。', 'A two-player card game. Investigate five haunted places and build the better case files. Play a friend online or the computer.'],
+    other: ['EN', '中文'],
+    switchTo: ['Switch to English', '切換成中文'],
+
+    // 地點與牌
+    places: [['地下鐵', '廢棄醫院', '深夜廣播', '山林禁區', '舊戲院'], ['Subway', 'Hospital', 'Radio', 'Woods', 'Theater']],
+    placesLabel: ['五個調查地點', 'The five places'],
+    pact: ['懸賞協議', 'Pact'],
+    pactFace: ['懸賞', 'Pact'],
+    pactMark: ['懸', 'P'],
+    pactSeal: ['加倍', 'Double'],
+
+    // 電腦對手
+    levels: [[
+      { name: '簡單', who: '實習調查員', about: '剛學會規則，常常亂開檔案' },
+      { name: '普通', who: '資深調查員', about: '會算成本，穩穩累積分數' },
+      { name: '困難', who: '檔案室主任', about: '會推演幾十手，還會防你撿牌' },
+      { name: '地獄', who: '無名調查員', about: '每一手都想好幾種結局' },
+    ], [
+      { name: 'Easy', who: 'Trainee', about: 'Still learning the ropes' },
+      { name: 'Normal', who: 'Veteran', about: 'Counts the cost, builds steadily' },
+      { name: 'Hard', who: 'Archivist', about: 'Plans ahead, guards its discards' },
+      { name: 'Hell', who: 'Nameless', about: 'Weighs every ending' },
+    ]],
+
+    // 首頁
+    investigator: ['調查員', 'Investigator'],
+    yourName: ['調查員名字', 'Your name'],
+    friendTab: ['跟朋友玩', 'Friend'],
+    botTab: ['跟電腦玩', 'Computer'],
+    rules: ['規則', 'Rules'],
+    learn: ['新手教學', 'Tutorial'],
+    learnSub: ['第一次玩？跟著打一局就會', 'New here? Learn as you play'],
+    three: ['三局定勝負', '3 rounds'],
+    one: ['只玩一局', '1 round'],
+    create: ['開新房間', 'Create a room'],
+    friendCode: ['朋友給的房號', 'Room code'],
+    join: ['加入', 'Join'],
+    backTo: [c => `回到房間 ${c}`, c => `Back to room ${c}`],
+    invited: ['有人邀你進房', 'You’re invited to room'],
+    joinInvite: ['加入調查', 'Join the case'],
+    ownRoom: ['改成自己開房', 'Start my own room instead'],
+    level: ['電腦強度', 'Difficulty'],
+    start: ['開始調查', 'Start the case'],
+    restart: ['重新開始', 'Start over'],
+    resume: [n => `繼續第 ${n} 局`, n => `Resume round ${n}`],
+    resumeLabel: [(l, n) => `繼續上次：${l}，第 ${n} 局`, (l, n) => `Resume: ${l}, round ${n}`],
+
+    // 等待室與連線
+    sendCode: ['把房號或連結傳給對手', 'Send this code or link'],
+    joining: ['加入房間', 'Joining room'],
+    share: ['分享邀請連結', 'Share the invite link'],
+    copy: ['複製邀請連結', 'Copy the invite link'],
+    shareText: [c => `來玩《怪談檔案調查》，房號 ${c}`, c => `Play Kaidan Files with me. Room code ${c}`],
+    connecting: ['正在連線…', 'Connecting…'],
+    waitGuest: ['等對手進來，會自動開始', 'Starts when your opponent joins'],
+    waitHost: ['等開房的人回應…', 'Waiting for the host…'],
+    checkCode: ['請確認房號正確，而且對方的遊戲頁面還開著。', 'Check the room code, and that your friend still has the game open.'],
+    goHome: ['回首頁', 'Back to home'],
+    roomFull: ['這個房間已經有兩個人了', 'This room already has two players'],
+
+    // 提示
+    needHttps: ['請用 https 網址開啟，瀏覽器才允許加密連線', 'Open the https address so the connection can be encrypted'],
+    badCode: ['房號是 6 個英文或數字', 'A room code is 6 letters or digits'],
+    copied: ['連結已複製', 'Link copied'],
+    copyFailed: ['無法複製，請直接告訴對方房號', 'Couldn’t copy. Tell your friend the room code instead'],
+    botFailed: ['電腦出牌出了問題，請重新整理', 'The computer got stuck. Please reload the page'],
+    soundOn: ['音效已開啟', 'Sound is on'],
+    soundOff: ['音效已關閉', 'Sound is off'],
+    stillSending: ['上一步還在送出', 'Your last move is still being sent'],
+    notYourTurn: ['還沒輪到你', 'It’s not your turn yet'],
+    drawFirst: ['先抽一張牌，或按「收回」', 'Draw a card first, or tap Undo'],
+    // 引擎退回動作的原因（代號見 engine.js）
+    errors: [{ over: '這一局已經結束', turn: '還沒輪到你', card: '手上沒有這張牌', move: '這個動作不行', low: '不能放更小的數字', back: '不能拿回剛丟掉的牌', empty: '這個棄置區是空的', deck: '牌庫已經空了', playing: '這一局還沒結束' },
+      { over: 'This round is over', turn: 'It’s not your turn yet', card: 'That card isn’t in your hand', move: 'That move isn’t allowed', low: 'You can’t play a lower number', back: 'You can’t take back the card you just discarded', empty: 'That discard pile is empty', deck: 'The deck is empty', playing: 'This round isn’t over yet' }],
+
+    // 牌桌
+    you: ['你', 'You'],
+    opponent: ['對手', 'Opponent'],
+    online: ['對手在線上', 'Opponent is online'],
+    offline: ['對手離線', 'Opponent is offline'],
+    myTurn: ['輪到你了', 'Your turn'],
+    round: [(a, b) => `<i>第 </i>${a}/${b}<i> 局</i>`, (a, b) => `<i>Round </i>${a}/${b}`],
+    roundLabel: [(a, b) => `第 ${a} 局，共 ${b} 局`, (a, b) => `Round ${a} of ${b}`],
+    sound: ['音效', 'Sound'],
+    mute: ['關閉音效', 'Turn sound off'],
+    unmute: ['開啟音效', 'Turn sound on'],
+    soundIsOn: ['聲音開', 'Sound'],
+    soundIsOff: ['聲音關', 'Muted'],
+    leave: ['離開', 'Leave'],
+    playHere: ['放這裡', 'Play'],
+    takeThis: ['拿這張', 'Take'],
+    discard: ['丟掉', 'Discard'],
+    deck: ['牌庫', 'Deck'],
+    deckLabel: [n => `牌庫剩 ${n} 張`, n => `Deck, ${n} card${n === 1 ? '' : 's'} left`],
+    undo: ['收回', 'Undo'],
+    noCards: ['沒有牌', 'no cards'],
+    comma: ['、', ', '],
+    laneLabel: [(mine, who, place, cards, pts) => `${mine ? '你' : who}的${place}檔案：${cards}，${pts} 分`, (mine, who, place, cards, pts) => `${mine ? 'Your' : who + '’s'} ${place} file: ${cards}. ${pts} point${Math.abs(pts) === 1 ? '' : 's'}`],
+    pileLabel: [(place, top) => `${place}棄置區，${top ? '最上面是 ' + top : '空的'}`, (place, top) => `${place} discard pile, ${top ? 'top card ' + top : 'empty'}`],
+    sending: ['送出中…', 'Sending…'],
+    oppPlaying: [w => `${w}出牌中…`, w => `${w} is playing…`],
+    oppThinking: [w => `${w}思考中…`, w => `${w} is thinking…`],
+    oppWait: [w => `等${w}出牌`, w => `Waiting for ${w}`],
+    oppGone: [w => `${w}離線了，回來會自動接上`, w => `${w} is offline. The game resumes when they return`],
+    nowDraw: ['再抽一張<span class="more">：牌庫，或亮起的棄置區</span>', 'Draw a card<span class="more"> from the deck or a lit pile</span>'],
+    nowPlace: ['放進檔案，或丟到棄置區', 'Play it to a file, or discard it'],
+    nowPick: ['輪到你，選一張手牌', 'Your turn. Pick a card'],
+    lost: ['網路中斷，正在重新連線…', 'Connection lost. Reconnecting…'],
+    log: ['調查紀錄', 'Case log'],
+    logEmpty: ['還沒有人出牌', 'No one has played yet'],
+    keys: [['選左起第幾張', '放進檔案', '丟掉', '抽牌庫', '收回'], ['pick a card', 'play', 'discard', 'draw', 'undo']],
+    moved: [(who, play, card, got) => `${who}${play ? '放了' : '丟了'}${card}，${got ? '拿走' + got : '抽牌庫'}`, (who, play, card, got) => `${who} ${play ? 'played' : 'discarded'} ${card}, ${got ? 'took ' + got : 'drew from the deck'}`],
+    oppDid: [(who, play, card) => `${who}${play ? '放了' : '丟了'}<b>${card}</b>`, (who, play, card) => `${who} ${play ? 'played' : 'discarded'} <b>${card}</b>`],
+    oppTook: [(who, card) => `${who}拿走<b>${card}</b>`, (who, card) => `${who} took <b>${card}</b>`],
+
+    // 結算
+    scoring: ['計分', 'Scoring'],
+    tie: ['平手，兩份報告都存查', 'A tie. Both reports go on file'],
+    win: ['結案，你贏了', 'Case closed. You win!'],
+    lose: [w => `<span>${w}</span><span>先結案了</span>`, w => `<span>${w}</span> <span>closed the case first</span>`],
+    roundTie: [n => `第 ${n} 局平手`, n => `Round ${n} is a tie`],
+    roundLead: [(n, mine, who, by) => `<span>第 ${n} 局，</span><span>${mine ? '你' : who}領先 ${by} 分</span>`, (n, mine, who, by) => `<span>Round ${n}:</span> <span>${mine ? 'you lead' : who + ' leads'} by ${by}</span>`],
+    thisRound: ['這一局', 'This round'],
+    total: ['總分', 'Total'],
+    preparing: ['準備中…', 'Getting ready…'],
+    again: ['再來一場', 'Play again'],
+    nextRound: ['開始下一局', 'Next round'],
+
+    // 教學
+    next: ['下一步', 'Next'],
+    skip: ['跳過教學', 'Skip tutorial'],
+    step: [(a, b) => `第 ${a} 步，共 ${b} 步`, (a, b) => `Step ${a} of ${b}`],
+    done: ['教學完成', 'Tutorial complete'],
+    doneTitle: ['教學完成，你贏了', 'Tutorial complete. You won!'],
+    remember: ['記住三件事', 'Three things to remember'],
+    toFriend: ['回去加入朋友的房間', 'Join your friend’s room'],
+    toEasy: ['跟簡單的電腦玩一局', 'Play an easy round'],
+    relearn: ['再學一次', 'Learn again'],
+
+    // 規則頁；cards 是示範牌的編號
+    book: [[
+      '調查手冊', '追查五個怪談地點，總分高的贏。',
+      '認識牌', '一種顏色是一個地點，有 1 到 10，和 <span class="keep">3 張<b>懸賞協議</b>。</span>',
+      '輪到你，做兩件事', '<b>出一張牌</b>放進自己的檔案，或丟到棄置區。', '<b>抽一張牌</b>從牌庫抽，或拿棄置區最上面的牌，補回 8 張。<span class="keep">自己剛丟的那張不能拿。</span>',
+      '放進檔案的規則', '越放越大，可以跳號', '懸賞協議要最先放', '不能放更小的數字',
+      '計分', '牌庫抽完，這一局就結束。每份檔案先把數字加起來，再照順序算：',
+      '扣掉開檔成本', '懸賞協議加倍<small>負分也會加倍</small>', n => `${n} 張`, '滿 8 張牌的獎勵<small>懸賞協議也算，最後才加</small>',
+      '沒放牌的地點是 0 分，不扣成本。', '（26 − 20）× 2 ＝ <b>12 分</b>', '知道了',
+    ], [
+      'Field manual', 'Investigate five haunted places. The higher total wins.',
+      'The cards', 'Each color is one place, with cards 1 to 10 and <span class="keep">three <b>Pacts</b>.</span>',
+      'On your turn, do two things', '<b>Play a card</b>Add it to your file for that place, or discard it.', '<b>Draw a card</b>Take one from the deck or the top of a discard pile, so you hold 8 again. You can’t take back the card you just discarded.',
+      'Building a file', 'Go up. Skipping numbers is fine', 'Pacts go before any number', 'Never play a lower number',
+      'Scoring', 'The round ends when the deck runs out. For each file, add up the numbers, then work down this list:',
+      'Cost of opening the file', 'Pacts multiply the result<small>Losses are multiplied too</small>', n => `${n} Pact${n === 1 ? '' : 's'}`, 'Bonus for 8 or more cards<small>Pacts count too. Added last</small>',
+      'A place with no cards scores 0 and costs nothing.', '(26 − 20) × 2 = <b>12 points</b>', 'Got it',
+    ]],
+    bookCards: [['五個地點五種顏色的牌：1、4、7、10 和懸賞協議', '2、5、9', '懸賞協議、2、5', '5 之後放 3，不行', '例子：懸賞協議、4、6、7、9'],
+      ['Cards from five places in five colors: 1, 4, 7, 10 and a Pact', '2, 5, 9', 'Pact, 2, 5', '3 after 5 is not allowed', 'Example: Pact, 4, 6, 7, 9']],
+    leaveBox: [['要離開這場調查嗎？', '進度會留在這台裝置上，之後可以從首頁回來。', '繼續調查', '離開'],
+      ['Leave this case?', 'Your progress stays on this device. You can come back from the home screen.', 'Keep playing', 'Leave']],
+  };
+
+  const KEY = 'kaidan.lang', TAGS = ['zh-Hant', 'en'];
+  const browser = typeof navigator !== 'undefined' && typeof localStorage !== 'undefined' && typeof document !== 'undefined';
+  // 系統語言清單裡先出現中文就用中文，先出現英文就用英文；都沒有就用英文
+  const pickFrom = list => { for (const l of list) { if (/^zh\b/i.test(l)) return 0; if (/^en\b/i.test(l)) return 1; } return 1; };
+  const system = () => browser ? pickFrom(navigator.languages?.length ? navigator.languages : [navigator.language || '']) : 0;
+  const saved = () => { try { const i = TAGS.indexOf(localStorage.getItem(KEY)); return i < 0 ? null : i; } catch { return null; } };
+  let now = (browser ? saved() : null) ?? system();
+  const words = new Proxy({}, { get(_, k) { if (!(k in PAIRS)) throw new Error('text.js 沒有這個文字：' + String(k)); return PAIRS[k][now]; } });
+  return {
+    PAIRS, TAGS, words, pickFrom,
+    get at() { return now; }, get tag() { return TAGS[now]; }, get otherTag() { return TAGS[1 - now]; },
+    pick: pair => pair[now],
+    // 手動切換
+    toggle() { now = 1 - now; try { if (now === system()) localStorage.removeItem(KEY); else localStorage.setItem(KEY, TAGS[now]); } catch {} },
+    // 系統語言變了：沒有手動選過才跟著變。回傳有沒有改變
+    follow() { const was = now; now = saved() ?? system(); return now !== was; },
+  };
+});

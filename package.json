@@ -5,7 +5,7 @@
   "description": "怪談檔案調查：雙人連線紙牌遊戲",
   "scripts": {
     "icons": "node tools/build-icons.mjs",
-    "test": "node --test test/engine.test.js test/bot.test.js test/lesson.test.js test/fonts.test.js"
+    "test": "node --test test/engine.test.js test/bot.test.js test/lesson.test.js test/text.test.js test/fonts.test.js"
   },
   "engines": {
     "node": ">=22"
