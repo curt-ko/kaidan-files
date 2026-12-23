@@ -24,6 +24,8 @@ dialog :focus-visible,.result :focus-visible,#coach :focus-visible{outline-color
 h1,h2,h3{font-weight:var(--w9)}
 h2:focus{outline:0}
 p,li,h2{text-wrap:pretty}
+/* 英文照一般規則換行（pretty 會提早折行），孤字由 text.js 的 tidy 處理 */
+:is(p,li,th,small,strong):lang(en){text-wrap:wrap}:is(h2,h3):lang(en){text-wrap:balance}
 .link{background:none;text-decoration:underline;text-underline-offset:4px;font-weight:500}
 .fan,.log,.lbl,.hands,.mode.off,.mode>h2,.learn>svg{display:none}
 
@@ -62,7 +64,7 @@ p,li,h2{text-wrap:pretty}
 .sheet .learn{justify-content:flex-start;gap:14px;padding:9px 16px;background:var(--fog);color:var(--ink);text-align:left;line-height:1.35;font-weight:400}
 /* 教學鈕上的三張牌：同一個地點，數字由小排到大 */
 .mini{flex:none;display:flex;align-items:flex-end;--cw:29px;--ch:40px;padding:2px 0}.mini .card{border-radius:5px;margin-right:-9px;box-shadow:0 0 0 1.5px var(--fog)}.mini .card:nth-child(2){transform:translateY(-2px)}.mini .card:nth-child(3){transform:translateY(-4px);margin:0}
-.mini .card .n{left:3px;top:2px;font-size:16px;line-height:18px}.mini .card .i{display:none}.mini .card .art{height:56%}
+.mini .card .n{left:3px;top:2px;font-size:16px;line-height:18px}.mini .card .i{display:none}
 .learn b{display:block;font-size:19px;font-weight:var(--w9)}.learn small{display:block;font-size:15px}
 label,legend{font-size:15px;font-weight:500;color:var(--soft)}
 label{display:grid;gap:4px}
@@ -148,14 +150,13 @@ fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3
   .mini .card{border-radius:7px;margin-right:calc(var(--cw)*-.34);box-shadow:0 0 0 2px var(--fog);transform-origin:50% 130%;transition:transform .2s cubic-bezier(.2,.8,.3,1)}
   .mini .card:nth-child(1){transform:rotate(-7deg)}.mini .card:nth-child(2){transform:none}.mini .card:nth-child(3){transform:rotate(7deg)}
   .learn:hover .card:nth-child(1){transform:rotate(-13deg)}.learn:hover .card:nth-child(3){transform:rotate(13deg)}
-  .mini .card .n{left:9%;top:5%;font-size:calc(var(--ch)*.36);line-height:1}.mini .card .art{height:56%}
+  .mini .card .n{left:9%;top:5%;font-size:calc(var(--ch)*.36);line-height:1}
   .fan{display:block;position:relative;flex:none;--ch:clamp(120px,min(28dvh,17vw),300px);--cw:calc(var(--ch)*.74);width:calc(var(--ch)*2.2);height:calc(var(--ch)*1.16);margin-bottom:calc(var(--ch)*.13)}
   .fan .card{--r:0deg;position:absolute;left:50%;bottom:0;margin-left:calc(var(--cw)/-2);border-radius:calc(var(--ch)*.05);transform-origin:50% 270%;transform:rotate(var(--r));box-shadow:0 0 0 1.5px var(--night),0 10px 26px #0009;transition:transform .22s cubic-bezier(.2,.8,.3,1)}
   .fan .card:nth-child(1){--r:-15deg}.fan .card:nth-child(2){--r:-7.5deg}.fan .card:nth-child(4){--r:7.5deg}.fan .card:nth-child(5){--r:15deg}
   .fan .card:hover{transform:rotate(var(--r)) translateY(-9%)}
   .fan .card .n{left:8%;top:4%;font-size:calc(var(--ch)*.24);line-height:1}
   .fan .card .i{display:block;left:9%;right:auto;top:31%;height:auto}.fan .i svg{width:calc(var(--ch)*.13);height:calc(var(--ch)*.13)}
-  .fan .art{display:block;height:53%}
   .desk{grid-area:4/1/5/-1;padding:0}
   .modes{grid-area:4/1/5/-1}.modes,.room{margin-top:clamp(14px,3dvh,32px)}
   .modes:not(.invite){display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,1.5vw,24px)}
@@ -221,7 +222,8 @@ fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3
 .slot:not(:last-of-type) .card{height:calc(var(--peek) + 6px)}
 .slot:not(:last-of-type) .art{display:none}
 .slot:last-of-type{container-type:size}
-@container (max-height:54px){.art{display:none}}
+/* 牌被壓矮時場景往下移，讓開數字 */
+@container (max-height:54px){.slot .art{top:16px}}
 .card{position:relative;display:block;width:var(--cw);height:var(--ch);min-height:0;border-radius:7px;background:var(--c);color:var(--t);overflow:hidden;padding:0;border:0;box-shadow:0 0 0 1.5px var(--night);text-align:left}
 /* c 牌色、t 字色；d、e、l 是同一個顏色的深、更深、亮，只用在牌面場景 */
 .k0{--c:#0c737f;--t:#e8ede7;--d:#0a4f58;--e:#0d343b;--l:#a9d3d2}.k1{--c:#d0d4c3;--t:#0f191c;--d:#959c8c;--e:#5c665c;--l:#f7f6ea}.k2{--c:#4d3b83;--t:#e8ede7;--d:#382c61;--e:#241f41;--l:#c9bfe6}.k3{--c:#c1933f;--t:#0f191c;--d:#7d6130;--e:#443a24;--l:#edd296}.k4{--c:#832834;--t:#e8ede7;--d:#5b1c26;--e:#38141b;--l:#e6bfae}
@@ -230,8 +232,8 @@ fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3
 .card .i{position:absolute;right:4px;top:4px;height:20px}
 .card .i svg{display:block}
 .eye{position:absolute;left:8%;bottom:5%;width:84%;height:58%}
-/* 場景貼齊牌的左右與底邊，上緣留給數字與圖示 */
-.art{position:absolute;left:0;bottom:0;width:100%;height:61%}.card .seal{left:20%;width:60%;height:40%;bottom:9%}
+/* 場景鋪滿整張牌，四邊各多出 1px，圓角邊緣才不會透出底色的細線 */
+.art{position:absolute;pointer-events:none;inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px)}.card .seal{inset:auto auto 9% 20%;width:60%;height:40%}
 .card.new{box-shadow:var(--ring)}
 .card.pend{outline:3px dashed var(--fog);outline-offset:-1px}
 .pile{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;border-radius:8px;background:none;color:var(--fog);min-height:0;width:100%}
@@ -261,7 +263,6 @@ fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3
 .hand .card{flex:0 0 auto;--cw:clamp(60px,calc(var(--ch)*.86),94px);height:calc(var(--ch)*1.16);margin-right:calc((min(100vw,1080px) - 16px - var(--cw)*8)/7);transition:transform .14s ease-out;filter:none}
 .hand .card .n{font-size:29px;line-height:30px}.hand .card .n.g{font-size:17px}
 .hand .card .i{right:auto;left:6px;top:33px}
-.hand .art{height:min(50%,calc(100% - 57px))}
 .hand .card:last-child{margin-right:0}
 @media(min-width:800px){.hand .card{margin-right:min(9px,calc((min(100vw,1080px) - 16px - var(--cw)*8)/7))}}
 .hand .card .seal{left:20%;right:auto;width:60%;height:40%}
@@ -276,14 +277,17 @@ fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3
   .hand .card.sel{transform:translateY(-14px);z-index:auto}
 }
 .hand .card:active{transform:translateY(-6px)}
-@media(max-width:350px){.bar,.bar .who,.bar .you{gap:5px}.bar .you{margin-left:0}.bar b{font-size:20px}.bar .rd{display:none}.act button{padding-inline:11px}}
+/* 英文的名字比較長，小手機上分數縮小一點，名字才放得下 */
+@media(max-width:375px){.bar:lang(en){gap:5px}.bar:lang(en) .you{margin-left:0;gap:5px}.bar:lang(en) .who{gap:5px}.bar:lang(en) b{font-size:19px;letter-spacing:-.02em}.bar:lang(en) button{width:40px}}
+@media(max-width:350px){.bar:lang(en) .who{font-size:13px}.bar,.bar .who,.bar .you{gap:5px}.bar .you{margin-left:0}.bar b{font-size:20px}.bar .rd{display:none}.act button{padding-inline:11px}}
 @media(max-width:480px){.act .more{display:none}.bar .rd{font-size:15px}.bar .rd i{display:none}}
 /* 牌太小時收起路線上的圖示：每一欄本來就只有一個地點 */
-@media(max-height:700px){.lane .card .i,.pile .card .i{display:none}}
+@media(max-height:700px){.lane .card .i,.pile .card .i{display:none}.hand .art:not(.seal){top:16px}}
 @media(max-height:520px){
   :root{--ch:52px;--peek:20px}
   .bar{min-height:36px}.bar button{min-height:36px;position:relative}.bar button::after{content:"";position:absolute;inset:-4px 0}.act{min-height:44px}.act button{min-height:44px}.pile:not(.go) b{display:none}.pile b{position:absolute;bottom:8px}.cnt{bottom:8px}.table{gap:3px}.hand{padding-top:8px}
-  .hand .card{height:60px;--cw:74px}.hand .card.sel{transform:translateY(-5px)}.hand .card .n{font-size:28px;line-height:27px}.hand .card .i{left:auto;right:4px;top:4px}.hand .art{height:52%}
+  .hand .art:not(.seal){top:20px}
+  .hand .card{height:60px;--cw:74px}.hand .card.sel{transform:translateY(-5px)}.hand .card .n{font-size:28px;line-height:27px}.hand .card .i{left:auto;right:4px;top:4px}
   /* 手機橫放：檔案改成往右疊，分數放右側 */
   .lane,.lane.opp{flex-direction:row;justify-content:flex-start;align-items:center;padding:3px 40px 3px 6px}
   .lane .pt,.lane.opp .pt{left:auto;right:6px;top:calc(50% - 11px);bottom:auto}
@@ -297,14 +301,14 @@ fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3
 
 /* 對話框、結算、教學提示、對局紀錄：霧面，跟夜色的牌桌分開 */
 dialog,.result,#coach{color-scheme:light;background:var(--fog);color:var(--ink);border-radius:14px}
-dialog,.result{border:0;padding:24px;width:min(calc(100vw - 24px),540px);max-height:calc(100dvh - 24px);overflow:auto}
+dialog,.result{max-width:none;border:0;padding:24px;width:min(calc(100vw - 24px),540px);max-height:calc(100dvh - 24px);overflow:auto}
 dialog::backdrop{background:#070d0fd9}
 dialog h2{margin:0 0 8px;font-size:28px;line-height:1.25}dialog h3{margin:18px 0 2px;font-size:19px}dialog p,dialog ol,dialog ul{margin:4px 0}dialog ol,dialog ul{padding-left:1.4em}dialog form{margin-top:18px}
 /* 規則頁：內容自己捲動，「知道了」固定在底部 */
 #rules{padding:0;overflow:hidden}
 #rules[open]{display:flex;flex-direction:column}
 .book{overflow:auto;padding:24px 24px 20px;line-height:1.6}
-.book h2{margin:0;font-size:30px}.book h3{margin:0 0 10px;font-size:20px;line-height:1.35}
+.book h2{margin:0;font-size:30px}.book h2:lang(en){font-size:min(30px,7.6vw);white-space:nowrap}.book h3{margin:0 0 10px;font-size:20px;line-height:1.35}
 .book section{margin-top:30px}
 .book p{margin:0}.keep{display:inline-block}.book header p{margin-top:4px}.book header div{display:flex;align-items:center;justify-content:space-between;gap:16px}
 #rules form{margin:0;padding:12px 24px max(16px,env(safe-area-inset-bottom));box-shadow:0 -1px #0f191c26}#rules form button{width:100%}
@@ -395,7 +399,7 @@ dialog button:not(.main),.result button:not(.main){background:#ccd5ce;color:var(
   .deck .num{font-size:36px}
   .hand{padding-top:16px;gap:clamp(6px,.8vw,12px)}
   .hand .card{--cw:calc(var(--ch)*.86);margin:0;flex:0 1 var(--cw)}
-  .hand .card .n{font-size:37px;line-height:38px}.hand .card .n.g{font-size:20px}.hand .card .i{left:9px;top:42px}.hand .art{height:min(50%,calc(100% - 66px))}
+  .hand .card .n{font-size:37px;line-height:38px}.hand .card .n.g{font-size:20px}.hand .card .i{left:9px;top:42px}
   #toast{bottom:auto;top:24px}
 }
 @media(min-width:1000px) and (min-height:560px) and (hover:hover){.hand .card:hover:not(.sel){transform:translateY(-7px)}.mine .hand .card{cursor:pointer}.table:not(.mine) .hand .card{cursor:default}.table:not(.mine) .hand .card:hover{transform:none}}

@@ -40,7 +40,7 @@
     botHead: ['跟電腦玩', 'Play the computer'],
     rules: ['規則', 'Rules'],
     learn: ['新手教學', 'Tutorial'],
-    learnSub: ['第一次玩？跟著打一局就會', 'New here? Learn as you play'],
+    learnSub: ['第一次玩？跟著打一局就會', 'New? Learn as you play'],
     three: ['三局定勝負', '3 rounds'],
     one: ['只玩一局', '1 round'],
     withFriend: ['跟朋友玩', 'A friend'],
@@ -215,10 +215,10 @@
     ], [
       'Field manual', 'Investigate five haunted places. The higher total wins.',
       'The cards', 'Each color is one place, with cards 1 to 10 and three <b>Pacts</b>.',
-      'On your turn, do two things', '<b>Play a card</b>Add it to your file for that place, or discard it.', '<b>Draw a card</b>Take one from the deck or the top of a discard pile, so you hold 8 again. You can’t take back the card you just discarded.',
-      'Building a file', 'Go up. Skipping numbers is fine', 'Pacts go before any number', 'Never play a lower number',
+      'Two steps each turn', '<b>Play a card</b>Add it to your file for that place, or discard it.', '<b>Draw a card</b>Take one from the deck or the top of a discard pile, so you hold 8 again. You can’t take back the card you just discarded.',
+      'Building a file', 'Go up. Skipping is fine', 'Pacts go first', 'Never go lower',
       'Scoring', 'The round ends when the deck runs out. For each file, add up the numbers, then work down this list:',
-      'Cost of opening the file', 'Pacts multiply the result<small>Losses are multiplied too</small>', n => `${n} Pact${n === 1 ? '' : 's'}`, 'Bonus for 8 or more cards<small>Pacts count too. Added last</small>',
+      'Opening cost', 'Pacts multiply<small>Losses are multiplied too</small>', n => `${n} Pact${n === 1 ? '' : 's'}`, 'Bonus for 8+ cards<small>Pacts count. Added last</small>',
       'A place with no cards scores 0 and costs nothing.', '(26 − 20) × 2 = <b>12 points</b>', 'Got it',
     ]],
     bookCards: [['五個地點五種顏色的牌：1、4、7、10 和懸賞協議', '2、5、9', '懸賞協議、2、5', '5 之後放 3，不行', '例子：懸賞協議、4、6、7、9'],
@@ -226,6 +226,13 @@
     leaveBox: [['要離開這場調查嗎？', '進度會留在這台裝置上，之後可以從首頁回來。', '繼續調查', '離開', '離開後這場就結束，對手會收到通知。'],
       ['Leave this case?', 'Your progress stays on this device. You can come back from the home screen.', 'Keep playing', 'Leave', 'This ends the match, and your opponent will be told.']],
   };
+
+  // 英文斷行：算式、數字和單位不拆開，每段最後兩個字連在一起，才不會剩一個字自己一行。只用在整段的說明（不會被複製出去的文字）
+  const NB = '\u00a0';
+  const tidy = s => typeof s === 'function' ? Object.defineProperty((...a) => tidy(s(...a)), 'length', { value: s.length }) : Array.isArray(s) ? s.map(tidy) : typeof s !== 'string' ? s
+    : s.replace(/ ([+−×=]) (?=[\d−(])/g, `${NB}$1${NB}`).replace(/(\d) (?=(more|cards?|points?|rounds?|seconds|letters|matches|Pacts?)\b)/g, '$1' + NB).replace('1 to 10', `1${NB}to${NB}10`)
+      .replace(/ ([^\s<>]{1,10}(?:<\/b>)?[.!?]?)(?=<\/?(?:small|strong|br)\b|$)/g, NB + '$1');
+  for (const k of ['learnSub', 'seekNote', 'seekAlone', 'oppLeftWhy', 'recLead', 'recEmpty', 'recGap', 'noNetWhy', 'mineWhy', 'noRoomWhy', 'hostAwayWhy', 'unchecked', 'nowPick', 'nowPlace', 'lost', 'oppGone', 'ending', 'book', 'leaveBox']) PAIRS[k][1] = tidy(PAIRS[k][1]);
 
   const KEY = 'kaidan.lang', TAGS = ['zh-Hant', 'en'];
   const browser = typeof navigator !== 'undefined' && typeof localStorage !== 'undefined' && typeof document !== 'undefined';
@@ -238,7 +245,7 @@
   return {
     PAIRS, TAGS, words, pickFrom,
     get at() { return now; }, get tag() { return TAGS[now]; }, get otherTag() { return TAGS[1 - now]; },
-    pick: pair => pair[now],
+    pick: pair => now ? tidy(pair[1]) : pair[0], // 教學的句子
     // 手動切換
     toggle() { now = 1 - now; try { if (now === system()) localStorage.removeItem(KEY); else localStorage.setItem(KEY, TAGS[now]); } catch {} },
     // 系統語言變了：沒有手動選過才跟著變。回傳有沒有改變
