@@ -1,24 +1,53 @@
-// 原創插畫：五個怪談地點、會隨異常指數張開的眼睛、首頁的霧面玻璃。
+// 原創插畫：五個怪談地點、隨異常指數越站越近的人影、首頁的霧面玻璃。
 {
 const ICON = ['Train', 'Hospital', 'RadioReceiver', 'TreePine', 'FilmReel'];
 
 // 地點照片。用在空的棄置區
 const scene = c => `<img class="scene" src="img/place${c}.webp?v=3" alt="" draggable="false">`;
 
-// 眼睛：異常指數 1 完全閉著，10 完全睜開並充血
-const lid = v => { const o = 3 + v * 2.7; return `M2 20Q30 ${20 - o} 58 20Q30 ${20 + o} 2 20z`; };
-const defs = document.createElement('div');
-defs.innerHTML = `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${[2, 3, 4, 5, 6, 7, 8, 9, 10].map(v => `<clipPath id="lid${v}"><path d="${lid(v)}"/></clipPath>`).join('')}</svg>`;
-document.body.prepend(defs.firstChild);
+// 眼睛：首頁的地獄選項與「輪到你」的提示。1 閉著，其餘睜開並充血
+const N = '#0f191c', OPEN = 'M2 20Q30 -10 58 20Q30 50 2 20z';
 const VEINS = 'M4 20l9-2 4 2M8 23l8 0 3 2M56 20l-9-2-4 2M52 23l-8 0-3 2M12 14l6 3M48 14l-6 3';
-const shut = '<svg class="eye" viewBox="0 0 60 40" aria-hidden="true"><path d="M4 18Q30 31 56 18M12 23 8 30M21 26 19 33M30 27V35M39 26 41 33M48 23 52 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
-const eye = v => v === 1 ? shut : `<svg class="eye" viewBox="0 0 60 40" aria-hidden="true"><path d="${lid(v)}" fill="#f7f1e3"/><g clip-path="url(#lid${v})">${v >= 8 ? `<path d="${VEINS}" fill="none" stroke="#c3202c" stroke-width="1.200"/>` : ''}<circle cx="30" cy="20" r="10.500" fill="#c3202c"/><circle cx="30" cy="20" r="${2 + v * .32}" fill="#140b0b"/><circle cx="33.500" cy="16.500" r="1.800" fill="#fff"/></g><path d="${lid(v)}" fill="none" stroke="#140b0b" stroke-width="2.400" stroke-linejoin="round"/></svg>`;
-const seal = () => `<svg class="eye seal" viewBox="8 6 44 28" aria-hidden="true"><rect x="9" y="7" width="42" height="26" rx="3" fill="#f7f1e3" stroke="#140b0b" stroke-width="2"/><text x="30" y="${Lang.at ? 28 : 26}" text-anchor="middle" font-size="${Lang.at ? 23 : 17}" font-weight="900" fill="#c3202c">${W.pactSeal}</text></svg>`;
+const eye = v => `<svg class="eye" viewBox="0 0 60 40" aria-hidden="true">${v === 1
+  ? '<path d="M4 18Q30 31 56 18M12 23 8 30M21 26 19 33M30 27V35M39 26 41 33M48 23 52 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'
+  : `<path d="${OPEN}" fill="#f7f1e3"/><path d="${VEINS}" fill="none" stroke="#c3202c" stroke-width="1.200"/><circle cx="30" cy="20" r="10.500" fill="#c3202c"/><circle cx="30" cy="20" r="5.200" fill="#140b0b"/><circle cx="33.500" cy="16.500" r="1.800" fill="#fff"/><path d="${OPEN}" fill="none" stroke="#140b0b" stroke-width="2.400" stroke-linejoin="round"/>`}</svg>`;
+
+// 牌面場景：每個地點一個，平塗色塊。顏色是牌色的深淺階（style.css 的 --d 深、--e 更深、--l 亮）
+const D = 'var(--d)', E = 'var(--e)', L = 'var(--l)';
+const fill = (d, c, x = '') => `<path d="${d}" fill="${c}" ${x}/>`;
+const line = (d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const PLACE = [
+  // 地下鐵：隧道盡頭的光
+  fill('M8 74V42Q8 4 50 4T92 42V74z', E) + fill('M36 46V32Q36 18 50 18T64 32V46z', L) + fill('M42 46H58L80 74H20z', D) + line('M45 46L31 74M55 46L69 74', L, 1.8) + line('M40 52H60M36 59H64M30 68H70', E, 2.4) + line('M8 74V42Q8 4 50 4T92 42V74', D, 3),
+  // 廢棄醫院：走廊與病房門
+  fill('M34 16H66V46H34z', L) + line('M0 -4L34 16M100 -4L66 16M0 74L34 46M100 74L66 46M34 16V46H66V16z', D, 1.8) + fill('M43 2H57L54 10H46z', L) + fill('M5 13L18 20V60L5 70zM23 23L29 26V50.500L23 55zM95 13L82 20V60L95 70zM77 23L71 26V50.500L77 55z', D) + fill('M8 22L15 25.500V36L8 35zM92 22L85 25.500V36L92 35z', E),
+  // 深夜廣播：月亮在正中間，鐵塔退到左邊，才不會跟人影疊在一起
+  `<circle cx="54" cy="31" r="25" fill="${L}"/>` + fill('M0 60Q50 46 100 60V74H0z', D) + line('M15 8L7 58M15 8L23 58M12.700 22H17.300M10.400 36H19.600M8.500 49H21.500M12.700 22L19.600 36L8.500 49M17.300 22L10.400 36L21.500 49M15 8V1', N, 1.8) + `<circle cx="15" cy="1.500" r="1.800" fill="${L}"/>`,
+  // 山林禁區：樹幹之間拉著封鎖繩
+  fill('M0 52Q50 43 100 52V74H0z', D) + fill('M27 -2H34L35 54H26zM68 -2H74L75 53H67z', D) + fill('M41 -2H44.500L45 47H40.500zM57 -2H60L60.500 47H56z', D, 'opacity=".55"') + fill('M4 -2H18L22 74H0zM81 -2H96L100 74H78z', E) + line('M19 28Q50 41 81 26', N, 1.8),
+  // 舊戲院：布幕與聚光燈
+  fill('M36 0H64L86 60H14z', L) + fill('M0 58H100V74H0z', E) + `<ellipse cx="50" cy="61" rx="36" ry="6.500" fill="${L}"/>` + fill('M0 0H28Q26 36 12 62H0zM100 0H72Q74 36 88 62H100z', D) + line('M7 0Q8 34 3 60M17 0Q16 34 8 60M93 0Q92 34 97 60M83 0Q84 34 92 60', 'var(--c)', 2.4),
+];
+const CHAIR = line('M45 40V58M45 50H55V58M45 41H54V50', N, 1.8);
+
+// 人影：異常指數 1 還沒出現，數字越大站得越近，7 開始看得到眼睛。頭一直在視平線上
+const TALL = [0, 0, 14, 18, 23, 30, 39, 52, 70, 96, 136];
+function man(v, y) {
+  if (v < 2) return '';
+  const h = TALL[v], r = h * .105, w = h * .17, x = 50, n = k => +k.toFixed(1), at = (a, b) => `${n(x + a)} ${n(y + b)}`;
+  const body = `M${at(-r * .42, r * .7)}L${at(r * .42, r * .7)}L${at(r * .5, r * 1.35)}Q${at(w, r * 1.5)} ${at(w, r * 2.9)}L${at(w * .78, h * .5)}L${at(w * .6, h * .9)}L${at(w * .1, h * .9)}L${at(0, h * .56)}L${at(-w * .1, h * .9)}L${at(-w * .6, h * .9)}L${at(-w * .78, h * .5)}L${at(-w, r * 2.9)}Q${at(-w, r * 1.5)} ${at(-r * .5, r * 1.35)}z`;
+  const arm = v < 4 ? '' : `M${at(w * .72, r * 1.9)}Q${at(w * 1.35, h * .3)} ${at(w * 1.12, h * .68)}L${at(w * .8, h * .68)}L${at(w * .6, h * .3)}z`; // 一隻過長的手
+  const look = v < 7 ? '' : [-1, 1].map(s => `<circle cx="${n(x + s * r * .36)}" cy="${n(y)}" r="${n(r * [.12, .13, .14, .15][v - 7])}" fill="#e5484d"/>`).join('');
+  return `<ellipse cx="${x}" cy="${y}" rx="${n(r * .92)}" ry="${n(r * 1.06)}" fill="${N}"/>` + fill(body + arm, N) + look;
+}
+const art = (c, v) => `<svg class="art" viewBox="0 0 100 74" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${PLACE[c]}${c === 4 && v === 1 ? CHAIR : ''}${man(v, 33)}</svg>`;
+// 懸賞牌：沒有人影的場景，蓋上米色紙底紅字的印章，和數字牌一眼就分得開
+const seal = () => `<svg class="art seal" viewBox="8 6 44 28" aria-hidden="true"><rect x="9" y="7" width="42" height="26" rx="3" fill="#f7f1e3" stroke="#140b0b" stroke-width="2"/><text x="30" y="${Lang.at ? 28 : 26}" text-anchor="middle" font-size="${Lang.at ? 23 : 17}" font-weight="900" fill="#c3202c">${W.pactSeal}</text></svg>`;
 
 // 牌面：數字與地點圖示都靠左，手牌重疊時仍看得到
 function face(id) {
   const c = Engine.colorOf(id), v = Engine.valueOf(id);
-  return `<span class="n ${v ? 'num' : 'g'}">${v || W.pactFace}</span><span class="i">${Icons[ICON[c]]}</span>${v ? eye(v) : seal()}`;
+  return `${art(c, v)}${v ? '' : seal()}<span class="n ${v ? 'num' : 'g'}">${v || W.pactFace}</span><span class="i">${Icons[ICON[c]]}</span>`; // 場景先畫，數字才在上面
 }
 
 // 首頁：霧面玻璃後面的一排人

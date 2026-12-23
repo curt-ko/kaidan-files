@@ -14,7 +14,7 @@ Gameplay is based on Lost Cities, designed by Reiner Knizia. This is an unoffici
 | 山林禁區 | 赭黃 | TreePine |
 | 舊戲院 | 酒紅 | FilmReel |
 
-- **異常指數**：數字牌 1–10，數字越大，牌上的眼睛張得越開。
+- **異常指數**：數字牌 1–10，數字越大，牌上的人影站得越近，7 開始看得到眼睛。
 - **懸賞協議**：加倍牌，每個地點 3 張，要在數字牌之前先放。
 
 **開始玩：<https://curt-ko.github.io/kaidan-files/>**
@@ -87,7 +87,7 @@ python3 -m http.server 8765 --bind 127.0.0.1
 | `net.js` | 房號配對、加密、中繼站連線；等人的房間會在中繼站留一張加密的字條，讓加入的人分得出「房號打錯」和「房主不在」，人到齊就撕掉 |
 | `lobby.js` | 線上人數與隨機配對的規則 |
 | `record.js` | 對局紀錄 |
-| `art.js` | 眼睛與牌面，以及背景、地點照片的位置 |
+| `art.js` | 牌面場景與人影、眼睛，以及背景、地點照片的位置 |
 | `img/` | 首頁背景、五個地點與牌背。用 Gemini（Nano Banana 3）生成後裁切壓縮 |
 | `sound.js` | 所有音效，即時合成，沒有音檔 |
 | `icons.js` | 遊戲用到的圖示，由 `tools/build-icons.mjs` 產生 |

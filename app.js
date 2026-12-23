@@ -82,7 +82,7 @@ let toastT;
 function toast(t, sound = 'error') { Sound.play(sound); const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => { el.classList.remove('on'); toastT = setTimeout(() => { el.textContent = ''; }, 250); }, 2600); }
 
 // ---- 首頁 ----
-// 電腦版右邊的一手牌：五個地點各一張，數字越大眼睛越開
+// 電腦版右邊的一手牌：五個地點各一張，數字越大人影越近
 const fan = () => `<div class="fan" aria-hidden="true">${[4, 19, 34, 49, 64].map(id => card(id)).join('')}</div>`;
 const cover = () => `<header class="glass">${Art.hall}<div class="title"><h1 aria-label="${W.title}">${Logo[Lang.tag]}</h1><p>${W.motto}</p></div>${fan()}</header>`;
 new Image().src = 'img/back.webp?v=2'; // 先載入牌背，對手第一次抽牌時才不會空白
