@@ -275,14 +275,21 @@ function setView(v) {
   } else if (!l) { Sound.play('deal'); setTimeout(then, 750); }
   else setTimeout(then, was ? 300 : 0);
 }
-// 打完整場才收進「對局紀錄」；自己或對手中途離開的不算
+// 每打完一局就收進「對局紀錄」，之後離開或重新開始也還在；沒打完的那一局不算
+function fileRecord(s) {
+  const r = s?.rec, n = r?.totals?.[0]?.length;
+  if (!n || s.lesson || r.kept === true || r.kept >= n) return false; // 舊版整場收過的是 true
+  if (s.role !== 'solo') r.opp = plain(s.opp);
+  r.kept = n; store.set('log', Rec.add(store.get('log'), Rec.closed(r)));
+  return true;
+}
+// 上次關掉前打完、還沒收進去的局，一打開就補上
+for (const k of ['solo', 'room3', 'random']) { const s = store.get(k); if (fileRecord(s)) store.set(k, s); }
 function keepRecord(v) {
   if (S.lesson) return;
   const was = S.rec, solo = S.role === 'solo';
   S.rec = Rec.note(was, v, solo ? S.game : null, solo ? { level: S.level } : {});
-  if (!S.rec?.done || S.rec.kept) return;
-  S.rec.kept = true; if (!solo) S.rec.opp = plain(S.opp);
-  store.set('log', Rec.add(store.get('log'), S.rec));
+  fileRecord(S);
 }
 function resultSound(v) {
   const [me, op] = v.phase === 'matchEnd' ? v.totals.map(E.sum) : v.totals.map(t => t[t.length - 1]);
@@ -549,13 +556,14 @@ const recWho = r => r.level === undefined ? r.opp || W.investigator : W.levels[r
 const recDate = r => { const d = new Date(r.at), two = n => String(n).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${two(d.getHours())}:${two(d.getMinutes())}`; };
 const recKind = r => r.level === undefined ? W.vsHuman : W.vsBot(W.levels[r.level].name);
 const recSums = r => r.totals.map(E.sum);
+const recPart = r => r.games.length < r.rounds ? W.recPart(r.games.length, r.rounds) : '';
 const recCards = ids => sortHand(ids).map(cardName).join(W.comma);
 const recMove = (r, m) => W.recMove(m[0] ? recWho(r) : W.you, !!m[2], cardName(m[1]), m[4] === null ? '' : cardName(m[4]), m[3] === 5);
-const recHead = (r, i) => W.recRound(i + 1, r.totals[0][i], r.totals[1][i], r.games[i].first ? recWho(r) : W.you);
+const recHead = (r, i) => W.recRound(i + 1, r.totals[0][i], r.totals[1][i], r.games[i].h ? r.games[i].first ? recWho(r) : W.you : '');
 // 複製出去的是純文字，看得懂，也足夠把整場重打一遍
 function recText(r) {
   const [me, op] = recSums(r);
-  return [[W.title, recWho(r), recKind(r), recDate(r), W.recScore(signed(me), signed(op))].join(' | '), ...(r.gap ? [W.recGap] : []),
+  return [[W.title, recWho(r), recKind(r), recDate(r), W.recScore(signed(me), signed(op)), ...(recPart(r) ? [recPart(r)] : [])].join(' | '), ...(r.gap ? [W.recGap] : []),
     ...r.games.flatMap((g, i) => ['', recHead(r, i), ...(g.h ? [W.recHand(W.you, recCards(g.h))] : []), ...(g.o ? [W.recHand(recWho(r), recCards(g.o))] : []), ...g.m.map((m, k) => `${k + 1}. ${recMove(r, m)}`)])].join('\n');
 }
 const chip = id => `<span class="k${E.colorOf(id)}"><span class="sw">${E.valueOf(id) || W.pactMark}</span></span>`;
@@ -568,7 +576,7 @@ function openRecords(first = false) {
   const list = store.get('log') || [], el = $('#records');
   const row = (r, i) => {
     const [me, op] = recSums(r), end = me === op ? W.recTie : me > op ? W.recWin : W.recLose;
-    return `<details data-i="${i}"><summary><b>${end} <span class="num">${W.recScore(signed(me), signed(op))}</span></b><small>${esc(recWho(r))} · ${recKind(r)} · ${recDate(r)}</small></summary><div class="moves"></div><button data-copy="${i}">${Icons.Copy}${W.copyOne}</button></details>`;
+    return `<details data-i="${i}"><summary><b>${end} <span class="num">${W.recScore(signed(me), signed(op))}</span></b><small>${esc(recWho(r))} · ${recKind(r)} · ${recDate(r)}${recPart(r) && ' · ' + recPart(r)}</small></summary><div class="moves"></div><button data-copy="${i}">${Icons.Copy}${W.copyOne}</button></details>`;
   };
   el.innerHTML = `<div class="book"><header><h2 id="records-h" tabindex="-1" autofocus>${W.records}</h2><p>${list.length ? W.recLead(Rec.KEEP) : W.recEmpty}</p></header>${list.map(row).join('')}</div>
     <form method="dialog"><button class="main">${W.close}</button>${list.length > 1 ? `<button type="button" data-copy="all">${Icons.Copy}${W.copyAll}</button>` : ''}</form>`;
@@ -656,7 +664,7 @@ function result() {
     ${W.places.map((p, c) => row(`<span class="sw k${c}">${Icons[Art.ICON[c]]}</span>${p}`, pts(0, c), pts(1, c))).join('')}
     ${v.rounds > 1 ? row(W.thisRound, signed(a), signed(b)) : ''}${row(W.total, signed(me), signed(op), 'sum')}</tbody></table>
     ${gone() ? `<p>${W.oppLeft}</p><button class="main" id="rematch">${W.nextOpp}</button>` : `<button class="main" id="next" ${sending ? 'disabled' : ''}>${sending ? W.preparing : done ? W.again : W.nextRound}</button>`}
-    <div class="links">${done && S.rec?.done ? `<button class="link" id="seerec">${W.seeRecord}</button>` : ''}<button class="link" id="${gone() ? 'quit' : 'exit2'}">${W.leave}</button></div></section></div>`;
+    <div class="links">${S.rec?.kept && (done || S.role === 'solo') ? `<button class="link" id="seerec">${W.seeRecord}</button>` : ''}<button class="link" id="${gone() ? 'quit' : 'exit2'}">${W.leave}</button></div></section></div>`;
 }
 
 // ---- 新手教學：劇本在 lesson.js，這裡負責聚光燈、說明框，以及只讓亮起的地方能點 ----
