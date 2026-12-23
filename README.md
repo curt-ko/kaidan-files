@@ -2,15 +2,17 @@
 
 雙人紙牌遊戲，瀏覽器直接玩，手機、電腦都可以，有中文和英文。可以跟朋友連線，也可以跟電腦玩。兩名調查員追查五個怪談地點，比誰的檔案追得更深。
 
-遊戲名稱、主題、插畫與文案皆為原創。
+玩法參考 Reiner Knizia 設計的 Lost Cities。本作為非官方作品，與原作者及出版商無關。名稱、文案與牌面為自製，場景圖片以 Gemini 生成。
+
+Gameplay is based on Lost Cities, designed by Reiner Knizia. This is an unofficial fan project, not affiliated with or endorsed by the designer or publishers. The name, text and card faces are our own, and the scene images were made with Gemini.
 
 | 地點 | 顏色 | 圖示 |
 | --- | --- | --- |
-| 地下鐵 | 黃 | Train |
-| 廢棄醫院 | 白 | Hospital |
-| 深夜廣播 | 藍 | RadioReceiver |
-| 山林禁區 | 綠 | TreePine |
-| 舊戲院 | 紅 | FilmReel |
+| 地下鐵 | 橘 | Train |
+| 廢棄醫院 | 青 | Hospital |
+| 深夜廣播 | 紫 | RadioReceiver |
+| 山林禁區 | 棕 | TreePine |
+| 舊戲院 | 桃紅 | FilmReel |
 
 - **異常指數**：數字牌 1–10，數字越大，牌上的眼睛張得越開。
 - **懸賞協議**：加倍牌，每個地點 3 張，要在數字牌之前先放。
