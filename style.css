@@ -1,8 +1,9 @@
 /* 顏色全部取自封面照片：夜（照片底部）、霧（玻璃上緣）；唯一的強調色是眼睛的紅，五個地點的顏色只出現在牌上。
    夜＝場景，霧＝要你注意的東西（輪到你、可以放、對話框）。文字對底色都 ≥ 4.5:1 */
 :root{--w9:900;--w8:800;--w7:700;--wn:800;color-scheme:dark;--night:#0f191c;--wall:#172528;--lane:#203134;--raise:#2e4143;--line:#667d7b;--fog:#e8ede7;--soft:#b1bcb6;--ink:#0f191c;--red:#b0202b;
-  --ch:clamp(64px,12dvh,112px);--cw:min(calc(var(--ch)*.76),calc((100vw - 40px)/5));--peek:26px;--em:6;--slit:#e5484d;--ring:0 0 0 1.5px var(--night),0 0 0 4.5px var(--fog)}
-/* --em：標準字寬是幾個字高，首頁用它算大小。--slit：標準字裡的眼縫，比 --red 亮，壓在夜色上才 ≥ 4.5:1 */
+  --ch:clamp(64px,12dvh,112px);--cw:min(calc(var(--ch)*.76),calc((100vw - 40px)/5));--peek:26px;--em:6;--nudge:.085;--slit:#e5484d;--ring:0 0 0 1.5px var(--night),0 0 0 4.5px var(--fog)}
+:root:lang(en){--nudge:.02}
+/* --em：標準字寬是幾個字高，首頁用它算大小。--nudge：「怪」左邊只有兩個小點貼線，往左補多少個字高，看起來才跟下面的卡片齊；英文的 K 左緣是直的，只補一點。--slit：標準字裡的眼縫，比 --red 亮，壓在夜色上才 ≥ 4.5:1 */
 /* 整個遊戲只用一種字體（昭源黑體，粗細 400～900），見 tools/build-fonts.py */
 @font-face{font-family:Kaidan;src:url(fonts/kaidan.woff2) format("woff2");font-weight:400 900;font-display:swap}
 /* 電腦螢幕的字比較大，深色底上的淺色中文會顯得更粗，標題與按鈕各降一級；牌面數字不變 */
@@ -34,7 +35,7 @@ p,li,h2{text-wrap:pretty}
 .lobby{--foot:clamp(12px,22dvh - 130px,40px);--top:clamp(144px,100dvh - 490px - var(--foot),58dvh);--edge:max(20px,(100vw - 460px)/2);position:relative;isolation:isolate;overflow:hidden;min-height:100dvh;display:grid;grid-template-rows:var(--top) 1fr}
 .glass{display:flex;flex-direction:column;justify-content:flex-end;padding:0 var(--edge) 6px}
 .hall{position:absolute;z-index:-1;pointer-events:none;left:0;top:0;width:100%;height:calc(var(--top)*1.9 + 40px);object-fit:cover;object-position:50% 0;-webkit-mask:linear-gradient(#000 calc(var(--top)*.42),#0000 calc(var(--top)*1.06));mask:linear-gradient(#000 calc(var(--top)*.42),#0000 calc(var(--top)*1.06))}
-.lobby h1{margin:0;font-size:calc((min(100vw,500px) - 40px)/var(--em)*.8);line-height:0;padding-block:0 .15em}.lobby h1 svg{display:block;width:calc(var(--em)*1em)}.slit{fill:var(--slit)}
+.lobby h1{margin:0;font-size:calc((min(100vw,500px) - 40px)/var(--em)*.8);line-height:0;padding-block:0 .15em}.lobby h1 svg{display:block;width:calc(var(--em)*1em);margin-left:calc(var(--nudge)*-1em)}.slit{fill:var(--slit)}
 .glass p{margin:0;color:var(--soft);font-size:min(16px,calc((100vw - var(--edge)*2)/20.2))}.glass p span{display:inline-block}
 .desk{position:relative;z-index:1;padding:0 var(--edge) max(var(--foot),env(safe-area-inset-bottom))}
 .sheet,.mode,.invite{display:grid;gap:12px}.open,.enter,.say,.do{display:contents}
@@ -51,6 +52,8 @@ p,li,h2{text-wrap:pretty}
 .past{flex:none;min-height:44px;white-space:nowrap}
 /* 工具列的按鍵沒有底色：字小一點，點擊範圍仍有 44px；照片上緣壓一層夜色，白字才讀得清楚 */
 .tools button{margin:0 -8px;padding:0 8px;gap:6px;background:none;font-size:15px;font-weight:500}.tools button svg{width:17px;height:17px}
+/* 圖示與字本身有留白，往外推掉，看起來才貼齊左右兩條線 */
+.tools .past svg{margin-left:-.12em}.tools .lang{margin-right:calc(-8px - .035em)}.tools .lang:lang(en){margin-right:calc(-8px - .09em)}
 .tools .crowd{padding:4px 12px;border-radius:999px;background:#0f191cb8}
 .glass::after{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:120px;pointer-events:none;background:linear-gradient(#0f191ce6,#0f191cb8 45%,#0f191c00)}
 .crowd{display:flex;align-items:center;gap:8px;margin:0;font-size:15px;font-weight:500;white-space:nowrap}.crowd:empty{visibility:hidden}
@@ -151,7 +154,7 @@ fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3
   .mini .card:nth-child(1){transform:rotate(-7deg)}.mini .card:nth-child(2){transform:none}.mini .card:nth-child(3){transform:rotate(7deg)}
   .learn:hover .card:nth-child(1){transform:rotate(-13deg)}.learn:hover .card:nth-child(3){transform:rotate(13deg)}
   .mini .card .n{left:9%;top:5%;font-size:calc(var(--ch)*.36);line-height:1}
-  .fan{display:block;position:relative;flex:none;--ch:clamp(120px,min(28dvh,17vw),300px);--cw:calc(var(--ch)*.74);width:calc(var(--ch)*2.2);height:calc(var(--ch)*1.16);margin-bottom:calc(var(--ch)*.13)}
+  .fan{display:block;position:relative;flex:none;margin-right:calc(var(--ch)*-.055);--ch:clamp(120px,min(28dvh,17vw),300px);--cw:calc(var(--ch)*.74);width:calc(var(--ch)*2.2);height:calc(var(--ch)*1.16);margin-bottom:calc(var(--ch)*.13)}
   .fan .card{--r:0deg;position:absolute;left:50%;bottom:0;margin-left:calc(var(--cw)/-2);border-radius:calc(var(--ch)*.05);transform-origin:50% 270%;transform:rotate(var(--r));box-shadow:0 0 0 1.5px var(--night),0 10px 26px #0009;transition:transform .22s cubic-bezier(.2,.8,.3,1)}
   .fan .card:nth-child(1){--r:-15deg}.fan .card:nth-child(2){--r:-7.5deg}.fan .card:nth-child(4){--r:7.5deg}.fan .card:nth-child(5){--r:15deg}
   .fan .card:hover{transform:rotate(var(--r)) translateY(-9%)}
@@ -161,6 +164,8 @@ fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3
   .modes{grid-area:4/1/5/-1}.modes,.room{margin-top:clamp(14px,3dvh,32px)}
   .modes:not(.invite){display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,1.5vw,24px)}
   .mode,.mode.off,.invite,.room{border-radius:16px;padding:var(--pad);background:var(--wall)}
+  /* 面板往外多出一個內距，裡面的字和按鈕才跟標題、教學鈕在同一條線上 */
+  .mode:first-child,.invite,.room{margin-left:calc(var(--pad)*-1)}.mode:last-child,.invite,.room{margin-right:calc(var(--pad)*-1)}
   .mode,.mode.off{display:flex;flex-direction:column;justify-content:space-between;gap:var(--gap)}
   .mode>h2{display:block;font-size:calc(var(--txt)*1.5);line-height:1.3}
   .lobby :is(label,legend,input[type=text]){font-size:var(--txt)}
