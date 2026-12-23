@@ -406,7 +406,7 @@ dialog button:not(.main),.result button:not(.main){background:#ccd5ce;color:var(
 .drawn .flip .card{position:absolute;inset:0;margin:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 0 0 3px var(--fog),0 12px 28px #000a}
 #fx .drawn .back{transform:rotateY(180deg)}
 #fx .fly{box-shadow:0 0 0 3px var(--fog),0 14px 34px #000b}
-#fx .back{background:url(img/back.webp) center/cover,#16282b;box-shadow:0 0 0 3px var(--fog),0 10px 24px #000a}
+#fx .back{background:url(img/back.webp?v=2) center/cover,#182e3d;box-shadow:0 0 0 3px var(--fog),0 10px 24px #000a}
 #fx .ring{width:var(--cw);height:var(--ch);border-radius:9px;border:5px solid var(--fog)}
 #fx p{position:absolute;transform:translateX(-50%);margin:0;background:var(--fog);color:var(--ink);border-radius:999px;padding:6px 20px;font-weight:var(--w7);font-size:clamp(17px,1.7vw,24px);width:max-content;max-width:calc(100vw - 16px);text-align:center;box-shadow:0 6px 20px #000a}
 #fx p b{margin-left:.4em;color:var(--red)}#fx p:lang(en) b{margin-left:0}

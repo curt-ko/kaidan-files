@@ -85,7 +85,7 @@ function toast(t, sound = 'error') { Sound.play(sound); const el = $('#toast'); 
 // 電腦版右邊的一手牌：五個地點各一張，數字越大眼睛越開
 const fan = () => `<div class="fan" aria-hidden="true">${[4, 19, 34, 49, 64].map(id => card(id)).join('')}</div>`;
 const cover = () => `<header class="glass">${Art.hall}<div class="title"><h1 aria-label="${W.title}">${Logo[Lang.tag]}</h1><p>${W.motto}</p></div>${fan()}</header>`;
-new Image().src = 'img/back.webp'; // 先載入牌背，對手第一次抽牌時才不會空白
+new Image().src = 'img/back.webp?v=2'; // 先載入牌背，對手第一次抽牌時才不會空白
 // 跟朋友、跟電腦各有一組局數（電腦版會同時出現），選了哪邊兩邊都一樣
 const rounds = () => store.get('rounds') === 1 ? 1 : 3;
 const roundPick = k => `<fieldset class="rounds">${[3, 1].map(n => `<label><input type="radio" name="${k}" id="${k}${n}" value="${n}" ${rounds() === n ? 'checked' : ''}>${n === 3 ? W.three : W.one}</label>`).join('')}</fieldset>`;
