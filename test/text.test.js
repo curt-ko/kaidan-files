@@ -36,3 +36,9 @@ test('文字：引擎退回的每個代號都有說明', () => {
 test('語言：看系統清單裡中文和英文誰先出現，都沒有就用英文', () => {
   for (const [list, want] of [[['zh-TW', 'en'], 0], [['zh-Hans-CN'], 0], [['en-US', 'zh-TW'], 1], [['ja-JP', 'zh-TW'], 0], [['fr-FR'], 1], [[''], 1]]) assert.equal(T.pickFrom(list), want, list.join());
 });
+test('標準字：中英文各一份，都有眼縫，由電腦唸出遊戲名稱', () => {
+  const window = {}; new Function('window', fs.readFileSync(path.join(__dirname, '../logo.js'), 'utf8'))(window);
+  assert.deepEqual(Object.keys(window.Logo), T.TAGS);
+  for (const svg of Object.values(window.Logo)) { assert.match(svg, /^<svg viewBox="0 0 \d+ \d+"[^>]*aria-hidden="true"/); assert.equal(svg.split('class="slit"').length, 2); }
+  assert.match(read('app.js'), /<h1 aria-label="\$\{W\.title\}">\$\{Logo\[Lang\.tag\]\}<\/h1>/);
+});

@@ -6,7 +6,6 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   const PAIRS = {
     title: ['怪談檔案調查', 'Kaidan Files'],
-    cover: ['<span>怪談</span><span>檔案調查</span>', 'Kaidan Files'],
     motto: ['<span>雙人紙牌：</span><span>同地點由小排到大，總分高的贏</span>', '<span>Two-player cards:</span> <span>build low to high to win</span>'],
     about: ['雙人紙牌遊戲：調查五個怪談地點，比誰先把檔案追到底。可以跟朋友連線，也可以跟電腦玩。', 'A two-player card game. Investigate five haunted places and build the better case files. Play a friend online or the computer.'],
     other: ['EN', '中文'],

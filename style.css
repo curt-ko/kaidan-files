@@ -1,8 +1,8 @@
 /* 顏色全部取自封面照片：夜（照片底部）、霧（玻璃上緣）；唯一的強調色是眼睛的紅，五個地點的顏色只出現在牌上。
    夜＝場景，霧＝要你注意的東西（輪到你、可以放、對話框）。文字對底色都 ≥ 4.5:1 */
 :root{color-scheme:dark;--night:#0f191c;--wall:#172528;--lane:#203134;--raise:#2e4143;--line:#667d7b;--fog:#e8ede7;--soft:#b1bcb6;--ink:#0f191c;--red:#b0202b;
-  --ch:clamp(64px,12dvh,112px);--cw:min(calc(var(--ch)*.76),calc((100vw - 40px)/5));--peek:26px;--em:6.02;--ring:0 0 0 1.5px var(--night),0 0 0 4.5px var(--fog)}
-:root:lang(en){--em:6.16} /* 標題寬度是幾個字高，首頁用它算字級 */
+  --ch:clamp(64px,12dvh,112px);--cw:min(calc(var(--ch)*.76),calc((100vw - 40px)/5));--peek:26px;--em:6;--slit:#e5484d;--ring:0 0 0 1.5px var(--night),0 0 0 4.5px var(--fog)}
+/* --em：標準字寬是幾個字高，首頁用它算大小。--slit：標準字裡的眼縫，比 --red 亮，壓在夜色上才 ≥ 4.5:1 */
 /* 整個遊戲只用一種字體（昭源黑體，粗細 400～900），見 tools/build-fonts.py */
 @font-face{font-family:Kaidan;src:url(fonts/kaidan.woff2) format("woff2");font-weight:400 900;font-display:swap}
 *{box-sizing:border-box;min-width:0}
@@ -30,7 +30,7 @@ p,li,h2{text-wrap:pretty}
 .lobby{--foot:clamp(12px,22dvh - 130px,40px);--top:clamp(144px,100dvh - 485px - var(--foot),58dvh);--edge:max(20px,(100vw - 460px)/2);position:relative;isolation:isolate;overflow:hidden;min-height:100dvh;display:grid;grid-template-rows:var(--top) 1fr}
 .glass{display:flex;flex-direction:column;justify-content:flex-end;padding:0 var(--edge) 6px}
 .hall{position:absolute;z-index:-1;pointer-events:none;left:0;top:0;width:100%;height:calc(var(--top)*1.9 + 40px);object-fit:cover;object-position:50% 0;-webkit-mask:linear-gradient(#000 calc(var(--top)*.42),#0000 calc(var(--top)*1.06));mask:linear-gradient(#000 calc(var(--top)*.42),#0000 calc(var(--top)*1.06))}
-.lobby h1{margin:0;font-size:calc((min(100vw,500px) - 40px)/var(--em)*.8);line-height:1.12;white-space:nowrap}
+.lobby h1{margin:0;font-size:calc((min(100vw,500px) - 40px)/var(--em)*.8);line-height:0;padding-block:0 .15em}.lobby h1 svg{display:block;width:calc(var(--em)*1em)}.slit{fill:var(--slit)}
 .glass p{margin:0;color:var(--soft);font-size:min(16px,calc((100vw - var(--edge)*2)/20.2))}.glass p span{display:inline-block}
 .desk{position:relative;z-index:1;padding:0 var(--edge) max(var(--foot),env(safe-area-inset-bottom))}
 .sheet,.mode,.invite{display:grid;gap:12px}.open,.enter,.say,.do{display:contents}
