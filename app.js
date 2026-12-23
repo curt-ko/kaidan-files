@@ -13,7 +13,7 @@ const cleanName = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 12);
 let S = null;      // 房間：{ role, code, id, name, opp, rounds, guest?, game? }
 let net = null, view = null, session = 0;
 let moves = [], movesKey = '';
-let sel = null, pend = null, sending = null, fresh = null, seenAt = 0, wasOn = false, notice = '';
+let sel = null, pend = null, sending = null, fresh = null, seenAt = 0, wasOn = false, wasGone = false, notice = '';
 let lateT = 0, late = false, noted = 0;    // 加入房間等太久的計時；中繼站上字條的時間
 let downT = 0, down = false;               // 一直連不上中繼站的計時
 let own = null;                          // 自己剛抽的牌正在飛進手牌
@@ -31,6 +31,9 @@ const plain = n => Lang.PAIRS.investigator.includes(n) ? '' : n || '';
 const oppName = () => S.lesson ? W.opponent : S.role === 'solo' ? W.levels[S.level].who : plain(S.opp) || (S.opp === undefined ? W.opponent : W.investigator);
 const why = code => W.errors[code] || String(code); // 舊版的對手會直接傳文字
 const switcher = () => `<button class="lang" lang="${Lang.otherTag}" aria-label="${W.switchTo}" title="${W.switchTo}">${Icons.Globe}${W.other}</button>`;
+// 首頁右上角：線上人數、對局紀錄、語言；等待室只有人數和語言
+const crowd = () => `<p id="crowd" class="crowd"></p>`;
+const tools = (full = false) => `<div class="tools">${crowd()}${full ? `<button class="past" id="past">${Icons.History}${W.records}</button>` : ''}${switcher()}</div>`;
 function manual() {
   const [title, lead, cards, cardsText, turn, step1, step2, build, up, first, low, score, scoreText, cost, multiply, count, bonus, none, sum, ok] = W.book;
   const ex = (i, ids, cls = '') => `<div class="ex ${cls}" role="img" aria-label="${W.bookCards[i]}">${ids.map(id => card(id)).join('')}</div>`;
@@ -50,13 +53,17 @@ function manual() {
 function speak() {
   document.documentElement.lang = Lang.tag;
   document.title = W.title; $('meta[name=description]').content = W.about;
-  const [ask, note, stay, go] = W.leaveBox;
   $('#rules').innerHTML = manual();
-  $('#leave').innerHTML = `<h2 id="leave-h">${ask}</h2><p>${note}</p><form method="dialog" class="row"><button value="no">${stay}</button><button value="yes" class="main">${go}</button></form>`;
+}
+function askLeave() {
+  const [ask, note, stay, go, note2] = W.leaveBox;
+  $('#leave').innerHTML = `<h2 id="leave-h">${ask}</h2><p>${S.random ? note2 : note}</p><form method="dialog" class="row"><button value="no">${stay}</button><button value="yes" class="main">${go}</button></form>`;
+  $('#leave').showModal();
 }
 function redraw() {
   speak();
   if (S) return render();
+  if (hunt) return seekRoom();
   const kept = [...app.querySelectorAll('input:checked')].map(i => `[name=${i.name}][value="${i.value}"]`), code = $('#code')?.value;
   home(invite);
   for (const q of kept) $('#app ' + q).checked = true; // 選到一半的局數、強度和房號留著
@@ -65,7 +72,7 @@ function redraw() {
 document.addEventListener('click', e => {
   const b = e.target.closest?.('.lang'); if (!b) return;
   const inBook = !!b.closest('#rules'); if ($('#name')?.value) store.set('name', plain(cleanName($('#name').value)));
-  Lang.toggle(); redraw(); $(inBook ? '#rules .lang' : '#app .lang')?.focus();
+  Lang.toggle(); redraw(); $(inBook ? '#rules .lang' : '#app .lang')?.focus(); people();
 });
 addEventListener('languagechange', () => { if (Lang.follow()) redraw(); });
 speak();
@@ -83,19 +90,19 @@ const rounds = () => store.get('rounds') === 1 ? 1 : 3;
 const roundPick = k => `<fieldset class="rounds">${[3, 1].map(n => `<label><input type="radio" name="${k}" id="${k}${n}" value="${n}" ${rounds() === n ? 'checked' : ''}>${n === 3 ? W.three : W.one}</label>`).join('')}</fieldset>`;
 let invite = ''; // 目前首頁是不是邀請連結打開的
 function home(code = '') {
-  invite = code; document.body.className = ''; document.title = W.title;
+  invite = code; stopSeek(); document.body.className = ''; document.title = W.title;
   const old = store.get('room3'), solo = store.get('solo'), bot = !code && store.get('mode') === 'bot', lv = store.get('level') ?? 1;
   const going = solo?.game && solo.game.phase !== 'matchEnd';
   const nameBox = `<label>${W.yourName}<input type="text" id="name" maxlength="12" autocomplete="nickname" value="${esc(plain(store.get('name')))}" placeholder="${W.investigator}"></label>`;
   const invited = () => `<div class="modes invite">${nameBox}<h2>${W.invited} <span class="num">${code}</span></h2><button class="main" id="joinlink">${W.joinInvite}</button><button class="link" id="nolink">${W.ownRoom}</button></div>`;
   const withFriend = () => `<h2>${W.friendHead}</h2>${nameBox}
-    <div class="open">${roundPick('r')}<button class="main" id="create">${W.create}</button></div>
+    <div class="open">${roundPick('r')}<div class="pair"><button class="main" id="create">${W.create}</button><button id="seek">${W.random}</button></div></div>
     <div class="enter"><form class="joinrow" id="join"><label>${W.friendCode}<input type="text" id="code" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button>${W.join}</button></form>
     ${old ? `<button id="resume">${W.backTo(esc(old.code))}</button>` : ''}</div>`;
   const withBot = () => `<h2>${W.botHead}</h2><fieldset class="levels"><legend>${W.level}</legend>${W.levels.map((l, i) => `<label${i === 3 ? ' class="hell"' : ''}><input type="radio" name="l" value="${i}" ${i === lv ? 'checked' : ''}><span><b>${l.name}</b><small>${l.about}</small></span>${i === 3 ? Art.eye(1) + Art.eye(10) : ''}</label>`).join('')}</fieldset>
     <div class="open">${roundPick('rb')}${going ? `<div class="pair"><button class="main" id="goon" aria-label="${W.resumeLabel(W.levels[solo.level].name, solo.game.round)}">${W.resume(solo.game.round)}</button><button id="solo">${W.restart}</button></div>` : `<button class="main" id="solo">${W.start}</button>`}</div>`;
   // 手機用分頁一次看一邊；電腦版夠寬，兩邊同時攤開（版面都在 style.css）
-  app.innerHTML = `<div class="lobby">${switcher()}${cover()}
+  app.innerHTML = `<div class="lobby">${tools(true)}${cover()}
   <div class="desk home"><section class="sheet"><div class="top">
     ${code ? '' : `<div class="tabs" role="tablist"><button role="tab" id="t-friend" aria-selected="${!bot}">${W.friendTab}</button><button role="tab" id="t-bot" aria-selected="${bot}">${W.botTab}</button></div>`}
     <button class="help" id="help">${Icons.BookOpen}${W.rules}</button></div>
@@ -112,6 +119,8 @@ function home(code = '') {
   const tab = (id, mode) => on(id, () => { if ($('#name')?.value) name(); store.set('mode', mode); home(); $(id).focus(); });
   tab('#t-friend', 'friend'); tab('#t-bot', 'bot');
   on('#create', () => enter({ role: 'host', code: Net.newCode(), id: Net.newId(), name: name(), rounds: +$('[name=r]:checked').value }));
+  on('#seek', () => findMatch(+$('[name=r]:checked').value, name()));
+  on('#past', () => openRecords());
   on('#joinlink', () => joinRoom(code, name()));
   on('#nolink', () => { history.replaceState(null, '', location.pathname + location.search); home(); });
   on('#resume', () => { old.name = name(); enter(old); });
@@ -128,9 +137,10 @@ function home(code = '') {
     if (c.length !== 6) return toast(W.badCode);
     joinRoom(c, name());
   };
+  people();
 }
 // 還沒連上房主的房間先放在 'trying'；真的連上才蓋掉首頁「回到房間」記著的那一間
-const known = code => ['room3', 'trying'].map(store.get).find(r => r && r.code === code);
+const known = code => ['room3', 'trying', 'random'].map(store.get).find(r => r && r.code === code);
 function joinRoom(code, name) {
   const old = known(code);
   enter(old ? { ...old, name } : { role: 'guest', code, id: Net.newId(), name }, true);
@@ -138,10 +148,10 @@ function joinRoom(code, name) {
 
 // ---- 進房與連線 ----
 // typed：輸入房號或點邀請連結進來的。如果是同一個瀏覽器開的房間，要說明為什麼你是房主
-let ownRoom = false;
+let ownRoom = false, joinedAt = 0;
 async function enter(room, typed = false) {
   if (!globalThis.crypto?.subtle) return toast(W.needHttps);
-  const mine = ++session;
+  const mine = ++session; stopSeek(); joinedAt = Date.now();
   endFx(); endOwn(); S = room; view = null; seenAt = 0; notice = ''; wasOn = false; clearMove(); clearTimeout(lateT); lateT = 0; late = false; noted = 0; clearTimeout(downT); downT = 0; down = false; ownRoom = typed && S.role === 'host';
   save(); history.replaceState(null, '', '#' + S.code);
   // 10 秒還連不上任何一個中繼站，就說明連不上；背後仍然繼續試，連上就接著走
@@ -166,7 +176,7 @@ async function enter(room, typed = false) {
 }
 // ---- 跟電腦玩 ----
 function enterSolo(room) {
-  session++; endFx(); endOwn(); net?.stop(); net = null;
+  session++; stopSeek(); endFx(); endOwn(); net?.stop(); net = null;
   S = room; view = null; notice = ''; clearMove(); history.replaceState(null, '', '#solo');
   setView(E.view(S.game, 0)); save(); render(); botTurn();
 }
@@ -186,10 +196,17 @@ function botTurn() {
 }
 function leave() {
   if (S?.lesson) return unlearn();
+  if (S?.random) {
+    // 隨機配到的人不會再見：告訴對方我走了，也不留「回到房間」
+    const n = net; net = null; store.set('random', null);
+    n?.send({ t: 'bye' }).then(() => setTimeout(() => n.stop(), 400));
+  }
   endFx(); endOwn(); hideTurn(); session++; net?.stop(); net = null; S = null; view = null; history.replaceState(null, '', location.pathname + location.search); home();
 }
-const save = () => S && !S.lesson && store.set(S.role === 'solo' ? 'solo' : S.role === 'guest' && !S.met ? 'trying' : 'room3', S);
+const save = () => S && !S.lesson && store.set(S.role === 'solo' ? 'solo' : S.random ? 'random' : S.role === 'guest' && !S.met ? 'trying' : 'room3', S);
 const oppOn = () => S.role === 'solo' || Date.now() - seenAt < 13000;
+// 隨機配到的對手按了離開，或 40 秒沒消息，就當作走了；人回來會自動接上
+const gone = () => !!S?.random && (S.bye || Date.now() - Math.max(seenAt, joinedAt) > 40000);
 
 function greet() {
   if (!net || !S) return;
@@ -201,12 +218,13 @@ const pushState = () => net?.send({ t: 'state', to: S.guest, name: S.name, view:
 function receive(m) {
   if (S.role === 'host') {
     if (typeof m.from !== 'string') return;
-    if (!S.guest && m.t === 'hello') {
+    if (!S.guest && m.t === 'hello' && (!S.expect || m.from === S.expect)) {
       S.guest = m.from; S.game = E.newMatch(S.rounds); net.note(null); // 人到齊，字條撕掉
       setView(E.view(S.game, 0));
     }
     if (m.from !== S.guest) { if (m.t === 'hello') net.send({ t: 'full', to: m.from }); return; }
-    seenAt = Date.now();
+    if (m.t === 'bye') { S.bye = true; save(); return render(); }
+    seenAt = Date.now(); S.bye = false;
     S.opp = plain(cleanName(m.name));
     if (m.t === 'hello') { if (m.v !== S.game.v) pushState(); else greet(); }
     if (m.t === 'act') {
@@ -219,8 +237,9 @@ function receive(m) {
     if (m.t === 'open') { if (m.at > noted) noted = m.at; return render(); }
     if (m.t === 'full') { notice = 'full'; return render(); }
     if (m.t === 'reject') { if (sending && sending.v === m.v) { clearMove(); toast(why(m.why)); render(); } return; }
+    if (m.t === 'bye' && S.random) { S.bye = true; save(); return render(); }
     if (m.t !== 'state' && m.t !== 'here') return;
-    seenAt = Date.now(); notice = ''; S.met = true;
+    seenAt = Date.now(); S.bye = false; notice = ''; S.met = true;
     S.opp = plain(cleanName(m.name)); save();
     if (m.t === 'state' && m.view && (!view || m.view.v > view.v)) setView(m.view);
     else if (m.t === 'here' && (!view || m.v > view.v)) greet();
@@ -236,7 +255,7 @@ function setView(v) {
   endFx(); endOwn();
   fresh = was && v.phase === 'play' && was.round === v.round && was.hand.length
     ? v.hand.find(c => !was.hand.includes(c)) ?? null : null;
-  view = v; clearMove();
+  view = v; clearMove(); keepRecord(v);
   const key = S.code + '/' + v.round;
   if (key !== movesKey || !v.last) { moves = []; movesKey = key; }
   if (v.last && moves[0]?.v !== v.v) { moves.unshift({ v: v.v, ...v.last }); moves.length = Math.min(moves.length, 12); }
@@ -251,6 +270,15 @@ function setView(v) {
     own = { card: v.hand.find(c => !was.hand.includes(c)), from: l.draw, then, timers: [], started: false };
   } else if (!l) { Sound.play('deal'); setTimeout(then, 750); }
   else setTimeout(then, was ? 300 : 0);
+}
+// 打完整場才收進「對局紀錄」；自己或對手中途離開的不算
+function keepRecord(v) {
+  if (S.lesson) return;
+  const was = S.rec, solo = S.role === 'solo';
+  S.rec = Rec.note(was, v, solo ? S.game : null, solo ? { level: S.level } : {});
+  if (!S.rec?.done || S.rec.kept) return;
+  S.rec.kept = true; if (!solo) S.rec.opp = plain(S.opp);
+  store.set('log', Rec.add(store.get('log'), S.rec));
 }
 function resultSound(v) {
   const [me, op] = v.phase === 'matchEnd' ? v.totals.map(E.sum) : v.totals.map(t => t[t.length - 1]);
@@ -368,9 +396,13 @@ function submit(msg) {
 setInterval(() => {
   if (!S || !net) return;
   if (sending) net.send(sending); else greet();
-  if (oppOn() !== wasOn) render();
+  if (oppOn() !== wasOn || gone() !== wasGone) render();
 }, 4000);
-const wake = () => { if (document.visibilityState === 'visible' && net) { net.wake(); greet(); } };
+const wake = () => {
+  if (document.visibilityState !== 'visible') return lobby.sleep();
+  if (net) { net.wake(); greet(); }
+  if (street) { street.wake(); if (street.online) lobby.join(); }
+};
 document.addEventListener('visibilitychange', wake);
 addEventListener('online', wake);
 
@@ -383,8 +415,9 @@ function render() {
   if (!S) return;
   if (pressed) { dirty = true; return; }
   dirty = false;
-  wasOn = oppOn();
+  wasOn = oppOn(); wasGone = gone();
   if (view) return table();
+  if (S.random) return pairing();
   document.body.className = '';
   const link = location.origin + location.pathname + '#' + S.code, up = net?.online;
   // 等太久：中繼站上有一天內的字條，或以前連上過，代表房間是真的、只是房主不在；沒有就多半是房號打錯
@@ -398,7 +431,7 @@ function render() {
     : `<h2>${away ? W.hostAway : W.joining} ${code}</h2>${away ? `<p>${W.hostAwayWhy}</p>` : ''}`;
   const act = cut ? `<button class="main" id="again">${W.retry}</button>` : lost ? `<button class="main" id="retype">${W.retype}</button>`
     : `${host ? `<button class="main" id="share">${navigator.share ? Icons.Share + W.share : Icons.Copy + W.copy}</button>` : ''}<p class="wait"><span class="dot ${up ? 'on' : ''}"></span>${status}</p>`;
-  app.innerHTML = `<div class="lobby">${switcher()}${cover()}<div class="desk"><section class="sheet room"><div class="say">${say}</div>
+  app.innerHTML = `<div class="lobby">${tools()}${cover()}<div class="desk"><section class="sheet room"><div class="say">${say}</div>
     ${host && !cut ? '<div class="qr"></div>' : ''}<div class="do">${act}<button class="link" id="back">${W.goHome}</button></div></section></div></div>`;
   $('#back').onclick = leave;
   if (cut) { $('#again').onclick = () => enter(S, ownRoom); return; }
@@ -414,6 +447,97 @@ function render() {
   }
 }
 addEventListener('load', () => S && !view && render());
+
+// ---- 線上人數與隨機配對：規則在 lobby.js，這裡負責公開頻道的連線和畫面 ----
+const page = (() => { try { return sessionStorage['kaidan.id'] ||= Net.newId(); } catch { return Net.newId(); } })();
+let street = null, crowded = false, hunt = null, huntT = 0; // hunt：正在找對手 { name, at }
+const lobby = Lobby.make({ newId: Net.newId, newCode: Net.newCode, send: m => street?.send(m), onChange: people, onMatch: matched });
+if (globalThis.crypto?.subtle) Net.join('kaidan-street', page, m => lobby.hear(m), up => {
+  if (!up) { crowded = false; return people(); }
+  // 等其他人報到完再顯示，才不會先跳出「1 人在線」
+  if (!document.hidden || hunt) lobby.join();
+  setTimeout(() => { crowded = !!street?.online; people(); }, 2500);
+}).then(n => { street = n; if (n.online) lobby.join(); });
+setInterval(() => { lobby.tick(); if (hunt) seekText(); }, 1000);
+function people() {
+  const el = $('#crowd'); if (!el) return;
+  el.innerHTML = crowded ? `<span class="dot on"></span>${W.crowd(lobby.count)}` : '';
+  const b = $('#seek'); if (b) b.textContent = crowded && lobby.waiting ? W.randomNow : W.random;
+}
+function findMatch(rounds, name) {
+  if (!globalThis.crypto?.subtle) return toast(W.needHttps);
+  hunt = { name, at: Date.now() }; lobby.seek(rounds); seekRoom();
+}
+function stopSeek() { if (!hunt) return; hunt = null; lobby.cancel(); }
+function matched({ role, code, id, other, rounds }) {
+  const { name } = hunt; hunt = null;
+  Sound.play('open'); navigator.vibrate?.([60, 90, 60]);
+  enter({ role, code, id, name, random: true, ...(role === 'host' ? { rounds, expect: other } : {}) });
+  huntT = setTimeout(() => { if (S?.code === code && !view) retry(); }, 15000); // 說好了卻連不上，重新找
+}
+// 換下一位對手：局數沿用上次選的
+function retry() {
+  const name = S?.name ?? plain(store.get('name'));
+  clearTimeout(huntT); store.set('mode', 'friend'); leave(); findMatch(rounds(), name);
+}
+const sheet = (say, act) => { app.innerHTML = `<div class="lobby">${tools()}${cover()}<div class="desk"><section class="sheet room"><div class="say">${say}</div><div class="do">${act}</div></section></div></div>`; people(); };
+function seekRoom() {
+  document.body.className = '';
+  sheet(`<h2 id="seek-h" tabindex="-1"></h2><p id="seek-p"></p>`, `<p class="wait"><span class="dot"></span><span id="seek-n"></span></p><button id="tobot">${W.tryBot}</button><button class="link" id="back">${W.stopSeek}</button>`);
+  $('#back').onclick = () => home();
+  $('#tobot').onclick = () => { store.set('mode', 'bot'); home(); };
+  seekText(); $('#seek-h').focus({ preventScroll: true });
+}
+function seekText() {
+  const put = (id, t) => { const el = $(id); if (el && el.textContent !== t) el.textContent = t; };
+  const up = street?.online, long = Date.now() - hunt.at, cut = !up && long > 10000, alone = up && long > 20000 && lobby.waiting < 2;
+  put('#seek-h', cut ? W.noNet : W.seeking); put('#seek-p', cut ? W.noNetWhy : alone ? W.seekAlone : W.seekNote);
+  put('#seek-n', up ? W.queue(lobby.waiting) : W.connecting); $('.wait .dot')?.classList.toggle('on', !!up);
+}
+// 配對成功，還沒看到牌桌
+function pairing() {
+  document.body.className = '';
+  if (gone()) { sheet(`<h2>${W.oppLeft}</h2><p>${W.oppLeftWhy}</p>`, `<button class="main" id="rematch">${W.nextOpp}</button><button class="link" id="back">${W.goHome}</button>`); $('#rematch').onclick = retry; }
+  else sheet(`<h2>${W.found}</h2>`, `<p class="wait"><span class="dot ${net?.online ? 'on' : ''}"></span>${net?.online ? W.waitStart : W.connecting}</p><button class="link" id="back">${W.goHome}</button>`);
+  $('#back').onclick = leave;
+}
+
+// ---- 對局紀錄 ----
+const recWho = r => r.level === undefined ? r.opp || W.investigator : W.levels[r.level].who;
+const recDate = r => { const d = new Date(r.at), two = n => String(n).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${two(d.getHours())}:${two(d.getMinutes())}`; };
+const recKind = r => r.level === undefined ? W.vsHuman : W.vsBot(W.levels[r.level].name);
+const recSums = r => r.totals.map(E.sum);
+const recCards = ids => sortHand(ids).map(cardName).join(W.comma);
+const recMove = (r, m) => W.recMove(m[0] ? recWho(r) : W.you, !!m[2], cardName(m[1]), m[4] === null ? '' : cardName(m[4]), m[3] === 5);
+const recHead = (r, i) => W.recRound(i + 1, r.totals[0][i], r.totals[1][i], r.games[i].first ? recWho(r) : W.you);
+// 複製出去的是純文字，看得懂，也足夠把整場重打一遍
+function recText(r) {
+  const [me, op] = recSums(r);
+  return [[W.title, recWho(r), recKind(r), recDate(r), W.recScore(signed(me), signed(op))].join(' | '), ...(r.gap ? [W.recGap] : []),
+    ...r.games.flatMap((g, i) => ['', recHead(r, i), ...(g.h ? [W.recHand(W.you, recCards(g.h))] : []), ...(g.o ? [W.recHand(recWho(r), recCards(g.o))] : []), ...g.m.map((m, k) => `${k + 1}. ${recMove(r, m)}`)])].join('\n');
+}
+function recBody(r) {
+  return `${r.gap ? `<p>${W.recGap}</p>` : ''}${r.games.map((g, i) => `<h3>${esc(recHead(r, i))}</h3>${g.h ? `<p>${esc(W.recHand(W.you, recCards(g.h)))}</p>` : ''}${g.o ? `<p>${esc(W.recHand(recWho(r), recCards(g.o)))}</p>` : ''}
+    <ol>${g.m.map(m => `<li class="k${E.colorOf(m[1])}"><span class="sw">${E.valueOf(m[1]) || W.pactMark}</span><span>${esc(recMove(r, m))}</span></li>`).join('')}</ol>`).join('')}`;
+}
+function openRecords(first = false) {
+  const list = store.get('log') || [], el = $('#records');
+  const row = (r, i) => {
+    const [me, op] = recSums(r), end = me === op ? W.recTie : me > op ? W.recWin : W.recLose;
+    return `<details data-i="${i}"><summary><b>${end} <span class="num">${W.recScore(signed(me), signed(op))}</span></b><small>${esc(recWho(r))} · ${recKind(r)} · ${recDate(r)}</small></summary><div class="moves"></div><button data-copy="${i}">${Icons.Copy}${W.copyOne}</button></details>`;
+  };
+  el.innerHTML = `<div class="book"><header><h2 id="records-h" tabindex="-1" autofocus>${W.records}</h2><p>${list.length ? W.recLead(Rec.KEEP) : W.recEmpty}</p></header>${list.map(row).join('')}</div>
+    <form method="dialog"><button class="main">${W.close}</button>${list.length > 1 ? `<button type="button" data-copy="all">${Icons.Copy}${W.copyAll}</button>` : ''}</form>`;
+  // 每一手很長，打開那一場才畫
+  for (const d of el.querySelectorAll('details')) d.addEventListener('toggle', () => { const box = d.querySelector('.moves'); if (d.open && !box.firstChild) box.innerHTML = recBody(list[d.dataset.i]); });
+  for (const b of el.querySelectorAll('[data-copy]')) b.onclick = async () => {
+    const pick = b.dataset.copy === 'all' ? list : [list[b.dataset.copy]], was = b.innerHTML;
+    try { await navigator.clipboard.writeText(pick.map(recText).join('\n\n\n')); b.innerHTML = W.recCopied; } catch { b.innerHTML = W.recCopyFailed; }
+    setTimeout(() => { b.innerHTML = was; }, 1800);
+  };
+  if (first && list.length) el.querySelector('details').open = true;
+  el.showModal();
+}
 
 const sortHand = h => h.slice().sort((a, b) => a - b);
 const signed = n => (n < 0 ? '−' + -n : String(n));
@@ -450,7 +574,7 @@ function table() {
       ${d.length ? card(top, pin ? 'pend' : hot ? 'new' : '') : `<div class="void">${scene(c)}</div>`}
       ${d.length > 1 ? `<span class="cnt num">${d.length}</span>` : ''}<b>${!ok ? W.places[c] : drawing ? W.takeThis : W.discard}</b></button>`;
   };
-  const linked = S.role === 'solo' || net?.online;
+  const linked = S.role === 'solo' || net?.online, left = v.phase === 'play' && gone();
   const five = f => [0, 1, 2, 3, 4].map(f).join('');
   const msg = sending ? W.sending : fx ? W.oppPlaying(who) : !my ? (S.role === 'solo' ? W.oppThinking : oppOn() ? W.oppWait : W.oppGone)(who) : drawing ? W.nowDraw : picking ? W.nowPlace : W.nowPick;
   const live = p => E.sum(v.totals[p]) + (v.phase === 'play' ? E.scoreAll(v.exp[p].map(r => r.filter(i => i !== hid))) : 0);
@@ -465,11 +589,16 @@ function table() {
       ${pend && !sending ? `<button class="undo" id="undo">${Icons.Undo}${W.undo}</button>` : ''}
       <button class="deck ${drawing ? 'go' : ''} ${v.deck <= 8 ? 'low' : ''}" id="deck" ${drawing ? '' : 'disabled'} aria-label="${W.deckLabel(v.deck)}">${Icons.Layers}${W.deck} <span class="num">${v.deck}</span></button></div>
     <div class="hand">${sortHand(v.hand).filter(i => !pend || i !== pend.card).map(i => `<button class="card k${E.colorOf(i)} ${i === sel ? 'sel' : ''} ${own?.card === i ? 'away' : i === fresh ? 'new' : ''}" data-card="${i}" aria-pressed="${i === sel}" aria-label="${cardName(i)}">${face(i)}</button>`).join('')}</div>
-  </div>${v.phase === 'play' || fx || own ? '' : result()}`;
+  </div>${left ? leftBox() : v.phase === 'play' || fx || own ? '' : result()}`;
   if (focusKey) app.querySelector(focusKey)?.focus({ preventScroll: true });
   if (fx && !fx.started) startFx();
   if (own && !own.started) startOwn();
   coach();
+}
+// 隨機配到的對手走了：可以繼續等，或換下一位
+function leftBox() {
+  return `<div class="veil"><section class="result left" role="dialog" aria-label="${W.oppLeft}"><h2>${W.oppLeft}</h2><p>${W.oppLeftWhy}</p>
+    <button class="main" id="rematch">${W.nextOpp}</button><button class="link" id="quit">${W.goHome}</button></section></div>`;
 }
 function result() {
   if (S.lesson) return graduate();
@@ -482,7 +611,8 @@ function result() {
     <table><thead><tr><th></th><th scope="col">${W.you}</th><th scope="col">${who}</th></tr></thead><tbody>
     ${W.places.map((p, c) => row(`<span class="sw k${c}">${Icons[Art.ICON[c]]}</span>${p}`, pts(0, c), pts(1, c))).join('')}
     ${v.rounds > 1 ? row(W.thisRound, signed(a), signed(b)) : ''}${row(W.total, signed(me), signed(op), 'sum')}</tbody></table>
-    <button class="main" id="next" ${sending ? 'disabled' : ''}>${sending ? W.preparing : done ? W.again : W.nextRound}</button><button class="link" id="exit2">${W.leave}</button></section></div>`;
+    ${gone() ? `<p>${W.oppLeft}</p><button class="main" id="rematch">${W.nextOpp}</button>` : `<button class="main" id="next" ${sending ? 'disabled' : ''}>${sending ? W.preparing : done ? W.again : W.nextRound}</button>`}
+    <div class="links">${done && S.rec?.done ? `<button class="link" id="seerec">${W.seeRecord}</button>` : ''}<button class="link" id="${gone() ? 'quit' : 'exit2'}">${W.leave}</button></div></section></div>`;
 }
 
 // ---- 新手教學：劇本在 lesson.js，這裡負責聚光燈、說明框，以及只讓亮起的地方能點 ----
@@ -583,7 +713,10 @@ app.addEventListener('click', e => {
   if (b.id === 'help') return $('#rules').showModal();
   if (b.id === 'sound') { toast(Sound.toggle() ? W.soundOn : W.soundOff, 'ok'); return render(); }
   if (S.lesson && !lessonClick(b)) return;
-  if (b.id === 'exit' || b.id === 'exit2') return $('#leave').showModal();
+  if (b.id === 'exit' || b.id === 'exit2') return askLeave();
+  if (b.id === 'rematch') return retry();
+  if (b.id === 'quit') return leave();
+  if (b.id === 'seerec') return openRecords(true);
   if (b.id === 'next') return submit({ t: 'next' });
   if (fx) { if (view.phase !== 'play') return; endFx(); render(); } // 直接動手就跳過對手的動畫
   quiet = view;
@@ -606,7 +739,7 @@ app.addEventListener('click', e => {
 document.addEventListener('click', e => {
   const b = e.target.closest?.('button,input[type=radio]');
   if (!b || b.matches('#sound,#deck,#undo,[data-card],[data-play],[data-pile]')) return;
-  Sound.play(b.matches('#create,#joinlink,#resume,#solo,#goon,[value=yes]') ? 'open' : 'ui');
+  Sound.play(b.matches('#create,#seek,#rematch,#joinlink,#resume,#solo,#goon,[value=yes]') ? 'open' : 'ui');
 });
 // 鍵盤操作：等同點按畫面上對應的位置
 addEventListener('keydown', e => {

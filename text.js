@@ -34,9 +34,9 @@
     // 首頁
     investigator: ['調查員', 'Investigator'],
     yourName: ['調查員名字', 'Your name'],
-    friendTab: ['跟朋友玩', 'Friend'],
+    friendTab: ['跟真人玩', 'Online'],
     botTab: ['跟電腦玩', 'Computer'],
-    friendHead: ['跟朋友玩', 'Play a friend'],
+    friendHead: ['跟真人玩', 'Play a person'],
     botHead: ['跟電腦玩', 'Play the computer'],
     rules: ['規則', 'Rules'],
     learn: ['新手教學', 'Tutorial'],
@@ -44,6 +44,8 @@
     three: ['三局定勝負', '3 rounds'],
     one: ['只玩一局', '1 round'],
     create: ['開新房間', 'Create a room'],
+    random: ['隨機配對', 'Random match'],
+    randomNow: ['有人在等對手', 'Match waiting'],
     friendCode: ['朋友給的房號', 'Room code'],
     join: ['加入', 'Join'],
     backTo: [c => `回到房間 ${c}`, c => `Back to room ${c}`],
@@ -55,6 +57,41 @@
     restart: ['重新開始', 'Start over'],
     resume: [n => `繼續第 ${n} 局`, n => `Resume round ${n}`],
     resumeLabel: [(l, n) => `繼續上次：${l}，第 ${n} 局`, (l, n) => `Resume: ${l}, round ${n}`],
+
+    // 線上人數與隨機配對
+    crowd: [n => `${n} 人在線`, n => `${n} online`],
+    seeking: ['正在找對手', 'Finding an opponent'],
+    seekNote: ['找到就會自動開始。兩個人選的局數不同時，只打一局。', 'The game starts by itself. If you two picked different lengths, you play one round.'],
+    seekAlone: ['目前沒有其他人在等。可以繼續等，或先跟電腦玩。', 'No one else is waiting right now. Keep waiting, or play the computer.'],
+    queue: [n => `${n} 人在等對手`, n => `${n} waiting`],
+    tryBot: ['改跟電腦玩', 'Play the computer'],
+    stopSeek: ['不找了', 'Stop looking'],
+    found: ['找到對手了', 'Opponent found'],
+    waitStart: ['準備發牌…', 'Dealing the cards…'],
+    oppLeft: ['對手離開了', 'Your opponent left'],
+    oppLeftWhy: ['這場不會記進對局紀錄。對手如果回來，會自動接上。', 'This match won’t be saved. If they come back, it picks up where you left off.'],
+    nextOpp: ['找下一位對手', 'Find another opponent'],
+
+    // 對局紀錄
+    records: ['對局紀錄', 'History'],
+    seeRecord: ['看這場紀錄', 'See this match'],
+    recLead: [n => `打完的整場才會記，只存在這台裝置，留最近 ${n} 場。`, n => `Finished matches only, kept on this device. The latest ${n} are saved.`],
+    recEmpty: ['還沒有紀錄。打完一整場，每一手都會記在這裡。', 'Nothing here yet. Finish a match and every move is kept here.'],
+    recWin: ['贏', 'Won'],
+    recLose: ['輸', 'Lost'],
+    recTie: ['平手', 'Tie'],
+    recScore: [(a, b) => `${a}：${b}`, (a, b) => `${a} : ${b}`],
+    vsHuman: ['連線', 'online'],
+    vsBot: [n => `電腦${n}`, n => `computer, ${n}`],
+    recRound: [(n, a, b, who) => `第 ${n} 局，${a} 比 ${b}，${who}先`, (n, a, b, who) => `Round ${n}, ${a} to ${b}, first move: ${who}`],
+    recHand: [(who, cards) => `${who}的起手：${cards}`, (who, cards) => `Opening hand (${who}): ${cards}`],
+    recMove: [(who, play, card, got, deck) => `${who}${play ? '放了' : '丟了'}${card}，${!deck ? '拿走' + got : got ? '從牌庫抽到' + got : '抽牌庫'}`, (who, play, card, got, deck) => `${who} ${play ? 'played' : 'discarded'} ${card}, ${!deck ? 'took ' + got : got ? 'drew ' + got : 'drew from the deck'}`],
+    recGap: ['中間斷線過，有幾手沒記到。', 'The connection dropped, so a few moves are missing.'],
+    copyOne: ['複製這場', 'Copy this match'],
+    copyAll: ['全部複製', 'Copy all'],
+    recCopied: ['已複製', 'Copied'],
+    recCopyFailed: ['無法複製', 'Couldn’t copy'],
+    close: ['關閉', 'Close'],
 
     // 等待室與連線
     sendCode: ['把房號或連結傳給對手', 'Send this code or link'],
@@ -180,8 +217,8 @@
     ]],
     bookCards: [['五個地點五種顏色的牌：1、4、7、10 和懸賞協議', '2、5、9', '懸賞協議、2、5', '5 之後放 3，不行', '例子：懸賞協議、4、6、7、9'],
       ['Cards from five places in five colors: 1, 4, 7, 10 and a Pact', '2, 5, 9', 'Pact, 2, 5', '3 after 5 is not allowed', 'Example: Pact, 4, 6, 7, 9']],
-    leaveBox: [['要離開這場調查嗎？', '進度會留在這台裝置上，之後可以從首頁回來。', '繼續調查', '離開'],
-      ['Leave this case?', 'Your progress stays on this device. You can come back from the home screen.', 'Keep playing', 'Leave']],
+    leaveBox: [['要離開這場調查嗎？', '進度會留在這台裝置上，之後可以從首頁回來。', '繼續調查', '離開', '離開後這場就結束，對手會收到通知。'],
+      ['Leave this case?', 'Your progress stays on this device. You can come back from the home screen.', 'Keep playing', 'Leave', 'This ends the match, and your opponent will be told.']],
   };
 
   const KEY = 'kaidan.lang', TAGS = ['zh-Hant', 'en'];

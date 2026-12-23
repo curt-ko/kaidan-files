@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs';
 import * as lib from '@master/icons';
 
 const names = ['ArrowRight', 'Train', 'Hospital', 'RadioReceiver', 'TreePine', 'FilmReel', 'BookOpen', 'LogOut', 'Undo', 'Layers',
-  'Share', 'Copy', 'WifiOff', 'Volume', 'VolumeOff', 'Globe'];
+  'Share', 'Copy', 'WifiOff', 'Volume', 'VolumeOff', 'Globe', 'History'];
 const out = {};
 for (const n of names) {
   if (!lib[n]) throw new Error('目錄裡沒有這個圖示：' + n);
