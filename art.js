@@ -107,7 +107,7 @@ function face(id) {
 }
 
 // 首頁：霧面玻璃後面的一排人
-const hall = '<img class="hall" src="img/hall.webp?v=4" alt="" draggable="false">';
+const hall = '<img class="hall" src="img/hall.webp?v=5" alt="" draggable="false">';
 
 // 電腦版首頁兩側：手在不固定的時間、位置與角度貼上玻璃，停一下又退回霧裡
 {
