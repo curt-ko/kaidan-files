@@ -184,9 +184,9 @@ def woods():
     return L, [(np.maximum(soft(rope, .5), soft(tail, .5)) * (.72 + .28 * np.sin((X + Y * 1.3) * .9)), .74)]
 
 def theater():
-    X, Y = grid(); q = X + 5 * np.sin(Y / 160) ; f = .5 + .5 * np.sin(q / 6.6 + 1.1 * np.sin(q / 31) + .5 * np.sin(q / 13)); L = .22 + .24 * f ** 1.5
-    ax, ay = 224, -30; t = (Y - ay) / 500; cone = np.exp(-((X - ax + 14 * t) / (26 + 96 * t)) ** 2 * 1.1); fl = 466
-    L = L * (.55 + 1.05 * cone * (1 - .22 * t)) + .17 * cone * np.exp(-Y / 330) + .09 * cone
+    X, Y = grid(); q = X + 5 * np.sin(Y / 160) ; f = .5 + .5 * np.sin(q / 4.1 + 1.3 * np.sin(q / 31) + .7 * np.sin(q / 13)); L = .22 + .24 * f ** 1.5
+    ax, ay = 224, -30; t = (Y - ay) / 500; cone = np.exp(-((X - ax + 14 * t) / (34 + 92 * t)) ** 2); fl = 466
+    L = L * .58 + cone * (.20 + .13 * f + .16 * np.exp(-Y / 210))
     stage = soft(fl - Y, .8); L = over(L, stage, .12 + .015 * cloud(h0 * Q, w0 * Q, 40, 6)); pool = np.exp(-(((X - 210) / 104) ** 2 + ((Y - 506) / 25) ** 2) ** 2); L += .70 * pool * stage
     for k, d in ((k, d) for k in range(-7, 12) for d in [0]): L *= 1 - .20 * soft(np.abs(X - 210 - (k * 44 - 88) * (1 + (Y - fl) / 95)) - .5, .4) * stage
     for sg in (-1, 1):                                                                                          # 兩側大幕：上寬下窄，腰間束起
