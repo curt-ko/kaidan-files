@@ -88,7 +88,7 @@ python3 -m http.server 8765 --bind 127.0.0.1
 | `lobby.js` | 線上人數與隨機配對的規則 |
 | `record.js` | 對局紀錄 |
 | `art.js` | 牌面場景與人影、眼睛，以及背景、地點照片的位置 |
-| `img/` | 首頁背景、五個地點與牌背。用 Gemini（Nano Banana 3）生成後裁切壓縮 |
+| `img/` | 首頁背景、貼上玻璃的手與五個地點由 `tools/build-scenes.py` 算出來；牌背用 Gemini（Nano Banana 3）生成後裁切壓縮 |
 | `sound.js` | 所有音效，即時合成，沒有音檔 |
 | `icons.js` | 遊戲用到的圖示，由 `tools/build-icons.mjs` 產生 |
 | `app.js` | 畫面與對局流程 |

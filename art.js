@@ -3,7 +3,7 @@
 const ICON = ['Train', 'Hospital', 'RadioReceiver', 'TreePine', 'FilmReel'];
 
 // 地點照片。用在空的棄置區
-const scene = c => `<img class="scene" src="img/place${c}.webp?v=3" alt="" draggable="false">`;
+const scene = c => `<img class="scene" src="img/place${c}.webp?v=4" alt="" draggable="false">`;
 
 // 眼睛：首頁的地獄選項與「輪到你」的提示。1 閉著，其餘睜開並充血
 const defs = document.createElement('div'); document.body.prepend(defs);
@@ -107,7 +107,7 @@ function face(id) {
 }
 
 // 首頁：霧面玻璃後面的一排人
-const hall = '<img class="hall" src="img/hall.webp?v=2" alt="" draggable="false">';
+const hall = '<img class="hall" src="img/hall.webp?v=3" alt="" draggable="false">';
 
 // 電腦版首頁兩側：手在不固定的時間、位置與角度貼上玻璃，停一下又退回霧裡
 {
@@ -129,7 +129,7 @@ const hall = '<img class="hall" src="img/hall.webp?v=2" alt="" draggable="false"
     if (n >= 12) return;
     const img = new Image(), deep = some(.28), near = deep ? R(3, 5) : R(.3, 1), full = deep ? R(.5, .7) : R(.85, 1);
     let k; do k = 1 + Math.floor(Math.random() * 4); while (k === last); last = k;
-    img.src = `img/hand${k}.webp`; img.alt = ''; img.draggable = false;
+    img.src = `img/hand${k}.webp?v=2`; img.alt = ''; img.draggable = false;
     img.style.cssText = `left:${p.x}px;top:${p.y}px;width:${p.size}px`;
     const flip = some(.5) ? -1 : 1, at = (s, d) => `translate(-50%,-32%) rotate(${p.turn}deg) scale(${s * flip},${s}) translateY(${d}px)`;
     layer.append(img); alive.push(p);

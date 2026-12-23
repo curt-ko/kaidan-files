@@ -207,9 +207,9 @@ fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3
 .lane{position:relative;background:var(--lane);border-radius:8px;padding:5px 0 28px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;width:100%;height:100%;min-height:0;color:var(--fog);filter:none!important}
 .lane.opp{padding:28px 0 5px;justify-content:flex-end;background:var(--wall)}
 /* 檔案區底下鋪同一地點的照片，壓暗到不影響數字 */
-.lane::before{content:"";position:absolute;inset:0;border-radius:inherit;background:center 48%/cover;opacity:.3;pointer-events:none;-webkit-mask:linear-gradient(#000 40%,#0003 88%);mask:linear-gradient(#000 40%,#0003 88%)}
+.lane::before{content:"";position:absolute;inset:0;border-radius:inherit;background:center 48%/cover;opacity:.6;pointer-events:none;-webkit-mask:linear-gradient(#000 40%,#0003 88%);mask:linear-gradient(#000 40%,#0003 88%)}
 .lane.opp::before{-webkit-mask:linear-gradient(#0003 12%,#000 60%);mask:linear-gradient(#0003 12%,#000 60%)}
-.lane:nth-child(5n+1)::before{background-image:url(img/place0.webp?v=3)}.lane:nth-child(5n+2)::before{background-image:url(img/place1.webp?v=3)}.lane:nth-child(5n+3)::before{background-image:url(img/place2.webp?v=3)}.lane:nth-child(5n+4)::before{background-image:url(img/place3.webp?v=3)}.lane:nth-child(5n+5)::before{background-image:url(img/place4.webp?v=3)}
+.lane:nth-child(5n+1)::before{background-image:url(img/place0.webp?v=4)}.lane:nth-child(5n+2)::before{background-image:url(img/place1.webp?v=4)}.lane:nth-child(5n+3)::before{background-image:url(img/place2.webp?v=4)}.lane:nth-child(5n+4)::before{background-image:url(img/place3.webp?v=4)}.lane:nth-child(5n+5)::before{background-image:url(img/place4.webp?v=4)}
 @media(prefers-contrast:more){.lane::before{display:none}}
 .lane .pt{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:22px;line-height:22px}
 .lane.opp .pt{top:4px;bottom:auto}
