@@ -10,8 +10,9 @@ function world(n, { lose = () => false, seed = 1 } = {}) {
     all.push(me); return me;
   };
   for (let i = 0; i < n; i++) add();
-  const flush = () => { for (let i = 0; queue.length && i < 1e5; i++) { const m = queue.shift(); for (const p of all) if (!p.gone && p.id !== m.from && !lose(m, p, rand)) p.lobby.hear(JSON.parse(JSON.stringify(m))); } };
-  return { all, add, flush, run(sec) { for (let i = 0; i < sec; i++) { t += 1000; for (const p of all) if (!p.gone) p.lobby.tick(); flush(); } } };
+  const flush = () => { for (let i = 0; queue.length && i < 1e5; i++) { const m = queue.shift(); api.count?.(m); for (const p of all) if (!p.gone && p.id !== m.from && !lose(m, p, rand)) p.lobby.hear(JSON.parse(JSON.stringify(m))); } };
+  const api = { all, add, flush, run(sec) { for (let i = 0; i < sec; i++) { t += 1000; for (const p of all) if (!p.gone) p.lobby.tick(); flush(); } } };
+  return api;
 }
 test('人數：後來的人幾秒內就知道有幾個人在線', () => {
   const w = world(5); w.all.forEach(p => p.lobby.join()); w.run(4);
@@ -41,9 +42,23 @@ test('配對：很多人同時等，兩兩成對，沒有人被重複配', () =>
     for (const r of codes.values()) assert.deepEqual(r.sort(), ['guest', 'host']);
   }
 });
+test('人數：人很多時，剛來的人馬上看到差不多的人數，也不會大家一起回報', () => {
+  const w = world(120); w.all.forEach(p => p.lobby.join()); w.run(90);
+  const late = w.add(); let said = 0; w.count = m => { if (m.t === 'on') said++; };
+  late.lobby.join(); w.run(5);
+  assert.ok(late.lobby.count >= 115 && late.lobby.count <= 125, '看到 ' + late.lobby.count); assert.ok(said < 30, '回報 ' + said);
+  late.lobby.hear({ from: 'abcdef12', t: 'on', ttl: 60, n: 4999 }); assert.ok(late.lobby.count < 130, '一個人亂報沒有用');
+});
+test('配對：六十人同時按，很快就全部配完', () => {
+  for (let seed = 1; seed <= 5; seed++) {
+    const w = world(60, { seed }); w.all.forEach(p => p.lobby.join()); w.run(3); w.all.forEach(p => p.lobby.seek(3)); w.run(12);
+    assert.equal(w.all.filter(p => p.room).length, 60, '種子 ' + seed);
+  }
+});
 test('配對：訊息掉三成還是配得到', () => {
   for (let seed = 1; seed <= 20; seed++) {
-    const w = world(2, { seed, lose: (m, p, rand) => m.t !== 'ok' && rand() < .3 }); w.all.forEach(p => p.lobby.join()); w.all.forEach(p => p.lobby.seek(3)); w.run(60);
+    const w = world(2, { seed, lose: (m, p, rand) => m.t !== 'go' && rand() < .3 }); // 最後的確認沒送到時，由首頁的 15 秒重找處理
+    w.all.forEach(p => p.lobby.join()); w.all.forEach(p => p.lobby.seek(3)); w.run(60);
     assert.ok(w.all.every(p => p.room), '種子 ' + seed);
   }
 });

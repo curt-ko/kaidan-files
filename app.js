@@ -456,7 +456,7 @@ addEventListener('load', () => S && !view && render());
 const page = (() => { try { return sessionStorage['kaidan.id'] ||= Net.newId(); } catch { return Net.newId(); } })();
 let street = null, crowded = false, hunt = null, huntT = 0; // hunt：正在找對手 { name, at }
 const lobby = Lobby.make({ newId: Net.newId, newCode: Net.newCode, send: m => street?.send(m), onChange: people, onMatch: matched });
-if (globalThis.crypto?.subtle) Net.join('kaidan-street', page, m => lobby.hear(m), up => {
+if (globalThis.crypto?.subtle) Net.join('kaidan-street-2', page, m => lobby.hear(m), up => {
   if (!up) { crowded = false; return people(); }
   // 等其他人報到完再顯示，才不會先跳出「1 人在線」
   if (!document.hidden || hunt) lobby.join();
