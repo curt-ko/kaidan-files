@@ -396,6 +396,44 @@ function submit(msg) {
   render();
 }
 
+// ---- 隨機配對限時：每一手 10 秒，等動畫演完才開始算 ----
+const LIMIT = 10000, SLOW = 18000; // SLOW：客人的時間由房主多等一會兒（動畫、網路），還沒動作就替他出
+let clock = null, ticked = 0, guest = { v: 0, at: 0 };
+const timed = () => !!S?.random && view?.phase === 'play' && !gone();
+function runClock() {
+  if (!timed()) { clock = null; return; }
+  const now = Date.now(), key = S.code + '/' + view.v;
+  if (S.role === 'host' && S.game.turn === 1) {
+    if (guest.v !== S.game.v || !oppOn()) guest = { v: S.game.v, at: now }; // 斷線另外算，不在這裡催
+    else if (now - guest.at > SLOW) { E.act(S.game, 1, E.idle(E.view(S.game, 1))); hostChanged(); return render(); }
+  }
+  if (fx || own || sending) return showClock();
+  if (clock?.key !== key) {
+    // 自己的期限記在房間裡，重新整理不會多出時間
+    clock = view.myTurn && S.clock?.key === key ? S.clock : { key, end: now + LIMIT }; ticked = 4;
+    if (view.myTurn) { S.clock = clock; save(); }
+  }
+  showClock();
+  const left = Math.ceil((clock.end - now) / 1000);
+  if (!view.myTurn) return;
+  if (left <= 0) return timeUp();
+  if (left < ticked) { ticked = left; Sound.play('tick'); }
+}
+function showClock() {
+  const el = $('#secs'), bar = $('#time'); if (!el) return;
+  const on = !!clock && clock.key === S.code + '/' + view.v && !sending && !fx, ms = on ? Math.max(0, clock.end - Date.now()) : 0, left = String(Math.ceil(ms / 1000));
+  el.hidden = bar.hidden = !on; if (!on) return;
+  if (el.textContent !== left) el.textContent = left;
+  $('.act').classList.toggle('hurry', view.myTurn && ms <= 3000);
+  bar.style.transform = `scaleX(${Math.min(1, ms / LIMIT)})`;
+}
+function timeUp() {
+  const a = pend ? { ...pend, draw: 'deck' } : E.idle(view);
+  toast(pend ? W.timeDraw : W.timeUp(cardName(a.card)), 'discard');
+  hideTurn(); sel = null; pend = { card: a.card, to: a.to }; quiet = view; submit({ t: 'act', a }); // 跟自己按的一樣，牌先放上去等對方收到
+}
+setInterval(runClock, 200);
+
 // 心跳：讓對方知道我在線上，也補送沒送到的動作
 setInterval(() => {
   if (!S || !net) return;
@@ -591,7 +629,7 @@ function table() {
     <div class="board">${five(c => lane(1, c))}${five(pile)}${five(c => lane(0, c))}</div>
     <aside class="log"><h2>${W.log}</h2>${moves.length ? `<ol>${moves.map(m => `<li class="k${E.colorOf(m.card)}"><span class="sw">${E.valueOf(m.card) || W.pactMark}</span><span>${moveText(m)}</span></li>`).join('')}</ol>` : `<p>${W.logEmpty}</p>`}
       <p class="keys">${['<kbd>1</kbd>–<kbd>8</kbd>', '<kbd>↑</kbd>', '<kbd>↓</kbd>', '<kbd>Enter</kbd>', '<kbd>Esc</kbd>'].map((k, i) => `<span>${k} ${W.keys[i]}</span>`).join(' ')}</p></aside>
-    <div class="act"><p>${msg}<small class="${linked ? '' : 'lost'}">${linked ? moveText(v.last) : Icons.WifiOff + W.lost}</small></p>
+    <div class="act">${timed() && !left ? `<i id="time" hidden></i>` : ''}<p>${timed() && !left ? `<b id="secs" class="num" role="timer" hidden></b>` : ''}${msg}<small class="${linked ? '' : 'lost'}">${linked ? moveText(v.last) : Icons.WifiOff + W.lost}</small></p>
       ${pend && !sending ? `<button class="undo" id="undo">${Icons.Undo}${W.undo}</button>` : ''}
       <button class="deck ${drawing ? 'go' : ''} ${v.deck <= 8 ? 'low' : ''}" id="deck" ${drawing ? '' : 'disabled'} aria-label="${W.deckLabel(v.deck)}">${Icons.Layers}${W.deck} <span class="num">${v.deck}</span></button></div>
     <div class="hand">${sortHand(v.hand).filter(i => !pend || i !== pend.card).map(i => `<button class="card k${E.colorOf(i)} ${i === sel ? 'sel' : ''} ${own?.card === i ? 'away' : i === fresh ? 'new' : ''}" data-card="${i}" aria-pressed="${i === sel}" aria-label="${cardName(i)}">${face(i)}</button>`).join('')}</div>
@@ -599,7 +637,7 @@ function table() {
   if (focusKey) app.querySelector(focusKey)?.focus({ preventScroll: true });
   if (fx && !fx.started) startFx();
   if (own && !own.started) startOwn();
-  coach();
+  showClock(); coach();
 }
 // 隨機配到的對手走了：可以繼續等，或換下一位
 function leftBox() {

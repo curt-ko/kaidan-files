@@ -63,7 +63,7 @@
     // 線上人數與隨機配對
     crowd: [n => `${n} 人在線`, n => `${n} online`],
     seeking: ['正在找對手', 'Finding an opponent'],
-    seekNote: ['找到就會自動開始。兩個人選的局數不同時，只打一局。', 'The game starts by itself. If you two picked different lengths, you play one round.'],
+    seekNote: ['找到就會自動開始。每次出牌限時 10 秒；兩個人選的局數不同時，只打一局。', 'The game starts by itself. You get 10 seconds a turn. If you two picked different lengths, you play one round.'],
     seekAlone: ['目前沒有其他人在等。可以繼續等，或先跟電腦玩。', 'No one else is waiting right now. Keep waiting, or play the computer.'],
     queue: [n => `${n} 人在等對手`, n => `${n} waiting`],
     tryBot: ['改跟電腦玩', 'Play the computer'],
@@ -164,6 +164,8 @@
     oppThinking: [w => `${w}思考中…`, w => `${w} is thinking…`],
     oppWait: [w => `等${w}出牌`, w => `Waiting for ${w}`],
     oppGone: [w => `${w}離線了，回來會自動接上`, w => `${w} is offline. The game resumes when they return`],
+    timeUp: [c => `時間到，自動丟了${c}`, c => `Time’s up. Discarded ${c}`],
+    timeDraw: ['時間到，自動從牌庫抽牌', 'Time’s up. Drew from the deck'],
     nowDraw: ['再抽一張<span class="more">：牌庫，或亮起的棄置區</span>', 'Draw a card<span class="more"> from the deck or a lit pile</span>'],
     nowPlace: ['放進檔案，或丟到棄置區', 'Play it to a file, or discard it'],
     nowPick: ['輪到你，選一張手牌', 'Your turn. Pick a card'],

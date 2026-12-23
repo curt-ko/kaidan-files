@@ -235,7 +235,11 @@ fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3
 .go{box-shadow:0 0 0 3px var(--fog);background:#4a6062}
 .go b,.tag{background:var(--fog);color:var(--ink);border-radius:5px;padding:0 7px}
 .tag{position:absolute;bottom:32px;font-size:14px;line-height:24px;font-weight:900;white-space:nowrap}
-.act{display:flex;align-items:center;gap:8px;min-height:56px}
+.act{position:relative;display:flex;align-items:center;gap:8px;min-height:56px}
+/* 隨機配對的倒數：上緣一條會縮短的線，加上秒數；自己剩三秒時變紅 */
+#time{position:absolute;left:0;right:0;top:-1px;height:3px;border-radius:2px;background:var(--soft);transform-origin:0 50%}.mine #time{background:var(--fog)}
+#secs{display:inline-block;min-width:1.9em;margin-right:8px;padding:0 5px;border-radius:7px;background:var(--raise);color:var(--fog);text-align:center;font-weight:900}
+.hurry #time{background:var(--red)}.hurry #secs{background:var(--red);color:#fff}#secs[hidden],#time[hidden]{display:none}
 .act p{margin:0;flex:1;font-weight:700;line-height:1.3;font-size:17px}
 .act p small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:400;font-size:14px;color:var(--soft)}
 .table:not(.mine) .act p{color:var(--soft)}

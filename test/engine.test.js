@@ -63,3 +63,10 @@ test('隨機打 500 場三局制都能正常結束，牌數守恆', () => {
     const v = s.v; E.next(s); assert.ok(s.v > v); assert.equal(s.round, 1);
   }
 });
+test('時間到自動出的一手一定合法：先丟放不進去的牌，再丟最小的', () => {
+  const v = { hand: [id(0, 9), id(1, 3), id(2, 5), id(3, 0, 1)], exp: [[[], [], [id(2, 7)], [], []]] };
+  assert.equal(E.idle(v).card, id(2, 5));
+  v.exp[0][2] = []; assert.equal(E.idle(v).card, id(1, 3));
+  v.hand = [id(3, 0, 1), id(3, 0, 2)]; assert.ok(v.hand.includes(E.idle(v).card));
+  for (let k = 0; k < 50; k++) { const s = E.newMatch(3); while (s.phase !== 'matchEnd') if (s.phase === 'play') assert.equal(E.act(s, s.turn, E.idle(E.view(s, s.turn))), null); else E.next(s); }
+});

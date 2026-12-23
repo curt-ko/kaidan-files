@@ -102,5 +102,11 @@
     };
   }
 
-  return { colorOf, valueOf, canPlay, scoreRoute, scoreAll, sum, newMatch, act, next, view };
+  // 時間到時替玩家出的一手：丟掉已經放不進檔案的牌；都還能放，就丟數字最小的。再從牌庫抽一張
+  function idle(v) {
+    const cards = v.hand.slice().sort((a, b) => valueOf(a) - valueOf(b)), dead = cards.filter(c => !canPlay(v.exp[0][colorOf(c)], c));
+    return { card: dead[0] ?? cards.find(valueOf) ?? cards[0], to: 'discard', draw: 'deck' };
+  }
+
+  return { idle, colorOf, valueOf, canPlay, scoreRoute, scoreAll, sum, newMatch, act, next, view };
 });
