@@ -8,11 +8,11 @@ Gameplay is based on Lost Cities, designed by Reiner Knizia. This is an unoffici
 
 | 地點 | 顏色 | 圖示 |
 | --- | --- | --- |
-| 地下鐵 | 橘 | Train |
-| 廢棄醫院 | 青 | Hospital |
-| 深夜廣播 | 紫 | RadioReceiver |
-| 山林禁區 | 棕 | TreePine |
-| 舊戲院 | 桃紅 | FilmReel |
+| 地下鐵 | 灰藍 | Train |
+| 廢棄醫院 | 灰綠 | Hospital |
+| 深夜廣播 | 灰紫 | RadioReceiver |
+| 山林禁區 | 橄欖 | TreePine |
+| 舊戲院 | 酒紅 | FilmReel |
 
 - **異常指數**：數字牌 1–10，數字越大，牌上的眼睛張得越開。
 - **懸賞協議**：加倍牌，每個地點 3 張，要在數字牌之前先放。

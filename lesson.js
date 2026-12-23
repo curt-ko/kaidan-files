@@ -3,7 +3,7 @@
   if (typeof module === 'object' && module.exports) module.exports = make(require('./engine.js'));
   else root.Lesson = make(root.Engine);
 })(typeof self !== 'undefined' ? self : this, function (E) {
-  // 地點：0 地下鐵（橘）、1 廢棄醫院（青）、2 深夜廣播（紫）、3 山林禁區（棕）、4 舊戲院（桃紅）；數字 0 = 懸賞協議
+  // 地點：0 地下鐵（藍）、1 廢棄醫院（綠）、2 深夜廣播（紫）、3 山林禁區（橄欖）、4 舊戲院（酒紅）；數字 0 = 懸賞協議
   const id = (c, v) => c * 13 + (v ? v + 2 : 0);
   const [SUB, HOS, RAD, WOOD, FILM] = [0, 1, 2, 3, 4];
   const ids = (c, ...v) => v.map(x => id(c, x));
@@ -74,7 +74,7 @@
     { say: ['<strong>這張是「懸賞協議」</strong>它是加倍牌：先簽 1 張，那份檔案的分數就<b>變成 2 倍</b>，2 張是 3 倍，3 張是 4 倍。',
       '<strong>This card is a Pact</strong>It multiplies a file’s score. One Pact <b>doubles</b> it, two make it ×3, and three make it ×4.'], aim: hand(id(FILM, 0)) },
     { move: { card: id(FILM, 0), to: 'play', draw: 'deck' }, text: [
-      ['懸賞協議要在<b>放數字之前</b>簽。你有好幾張桃紅色的「舊戲院」，值得賭一把。點它。', 'Pacts go in <b>before any number</b>. You hold several pink Theater cards, so it’s worth the risk. Tap it.'],
+      ['懸賞協議要在<b>放數字之前</b>簽。你有好幾張酒紅色的「舊戲院」，值得賭一把。點它。', 'Pacts go in <b>before any number</b>. You hold several wine-red Theater cards, so it’s worth the risk. Tap it.'],
       ['點你的舊戲院檔案。', 'Tap your Theater file.'],
       ['抽一張牌。', 'Draw a card.']] },
     { say: ['<strong>注意，賠錢也會加倍</strong>成本 20 分變成 −40。同一個地點的大牌夠多，才適合簽。',
