@@ -127,7 +127,7 @@ const hall = '<img class="hall" src="img/hall.webp?v=3" alt="" draggable="false"
     let p, n = 0;
     do p = place(); while (alive.some(q => Math.hypot(q.x - p.x, q.y - p.y) < (q.size + p.size) * .62) && ++n < 12);
     if (n >= 12) return;
-    const img = new Image(), deep = some(.28), near = deep ? R(3, 5) : R(.3, 1), full = deep ? R(.5, .7) : R(.85, 1);
+    const img = new Image(), deep = some(.22), near = deep ? R(2, 3.2) : R(.3, 1), full = deep ? R(.8, .9) : R(.9, 1);
     let k; do k = 1 + Math.floor(Math.random() * 4); while (k === last); last = k;
     img.src = `img/hand${k}.webp?v=2`; img.alt = ''; img.draggable = false;
     img.style.cssText = `left:${p.x}px;top:${p.y}px;width:${p.size}px`;
