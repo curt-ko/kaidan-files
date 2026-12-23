@@ -44,9 +44,12 @@ p,li,h2{text-wrap:pretty}
 .lang{flex:none;min-height:44px;padding:0 14px;gap:7px;font-size:16px;white-space:nowrap}
 /* 工具列壓在照片上緣：左邊對局紀錄，右邊語言，各靠一邊；矮的橫向畫面右邊滿了，整條留在照片這一側 */
 .tools{position:absolute;z-index:2;top:max(12px,env(safe-area-inset-top));left:var(--edge);right:var(--edge);display:flex;align-items:center;justify-content:space-between;gap:8px}
-.past{flex:none;min-height:44px;padding:0 14px;gap:7px;font-size:16px;white-space:nowrap}
-.crowd{display:flex;align-items:center;gap:8px;margin:0;font-size:15px;font-weight:500;white-space:nowrap}.crowd:empty{visibility:hidden}
+.past{flex:none;min-height:44px;white-space:nowrap}
+/* 工具列的按鍵沒有底色：字小一點，點擊範圍仍有 44px；照片上緣壓一層夜色，白字才讀得清楚 */
+.tools button{margin:0 -8px;padding:0 8px;gap:6px;background:none;font-size:15px;font-weight:500}.tools button svg{width:17px;height:17px}
 .tools .crowd{padding:4px 12px;border-radius:999px;background:#0f191cb8}
+.glass::after{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:120px;pointer-events:none;background:linear-gradient(#0f191ce6,#0f191cb8 45%,#0f191c00)}
+.crowd{display:flex;align-items:center;gap:8px;margin:0;font-size:15px;font-weight:500;white-space:nowrap}.crowd:empty{visibility:hidden}
 /* 跟真人玩的兩區：標題說跟誰玩，右邊放那一區的狀態 */
 .way{display:grid;gap:8px;padding-top:4px;box-shadow:inset 0 1px var(--raise)}
 .way header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}.way h3{margin:0;font-size:18px;font-weight:800;white-space:nowrap}
@@ -98,6 +101,7 @@ fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3
   .lobby{--side:clamp(330px,32vw,500px);--edge:clamp(20px,4vw,72px);grid-template:minmax(100dvh,auto)/minmax(0,1fr) calc(var(--side) + var(--edge)*2)}
   .glass{position:sticky;top:0;height:100dvh;padding:0 0 clamp(16px,6dvh,60px) var(--edge)}
   .hall{width:calc(100% + 90px);height:100%;-webkit-mask:linear-gradient(90deg,#000 62%,#0000),linear-gradient(#000 30%,#0009 60%,#0000);mask:linear-gradient(90deg,#000 62%,#0000),linear-gradient(#000 30%,#0009 60%,#0000);-webkit-mask-composite:source-in;mask-composite:intersect}
+  .glass::after{right:-90px;-webkit-mask:linear-gradient(90deg,#000 62%,#0000);mask:linear-gradient(90deg,#000 62%,#0000)}
   .lobby h1{font-size:min((100vw - var(--side) - var(--edge)*3)/var(--em),clamp(38px,5.4vw,92px))}
   .glass p{font-size:clamp(15px,1.5vw,22px)}
   .desk{display:grid;align-items:center;padding-block:clamp(8px,3dvh,40px)}
@@ -122,9 +126,11 @@ fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3
   .hands img{position:absolute;height:auto;max-width:none;will-change:transform,opacity}
   .desk.home,.home .sheet,.top{display:contents}
   .tabs{display:none}
-  .tools{position:static;grid-area:1/1/2/3;gap:10px}.lobby:not(:has(.help)) .tools{grid-column:1/-1}
-  .tools button,.lobby .sheet .help{min-height:46px;margin:0;padding:0 16px;gap:8px;border-radius:10px;background:var(--raise);font-size:17px;font-weight:700}
+  .tools{position:static;grid-area:1/1/2/3;gap:26px}.lobby:not(:has(.help)) .tools{grid-column:1/-1}
+  .tools button,.lobby .sheet .help{min-height:44px;margin:0 -8px;padding:0 8px;gap:7px;background:none;font-size:16px;font-weight:500}.lobby .sheet .help{margin-left:8px}.lobby .sheet .help svg{width:17px;height:17px}
   .lobby .sheet .help{grid-area:1/3}.lobby:has(.help) .tools{justify-content:flex-end}.tools .crowd{font-size:16px;padding:6px 14px}
+  /* 電腦版只壓暗右上角，其他地方照片照亮 */
+  .glass::after{height:300px;background:radial-gradient(calc(var(--edge) + 420px) calc(var(--head) + 170px) at calc(100% - var(--edge) - 130px) calc(var(--head) + 10px),#0f191ce0,#0f191cc8 38%,#0f191c70 68%,#0f191c00)}
   .glass{grid-area:2/1/4/-1;flex-direction:row;align-items:flex-end;justify-content:space-between;gap:24px;padding:0}
   .lobby h1{font-size:var(--h1)}
   .glass p{margin-top:2px;color:var(--fog);font-size:calc(var(--h1)*.272);font-weight:500}
