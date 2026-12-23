@@ -33,7 +33,8 @@ const why = code => W.errors[code] || String(code); // 舊版的對手會直接�
 const switcher = () => `<button class="lang" lang="${Lang.otherTag}" aria-label="${W.switchTo}" title="${W.switchTo}">${Icons.Globe}${W.other}</button>`;
 // 首頁右上角：線上人數、對局紀錄、語言；等待室只有人數和語言
 const crowd = () => `<p id="crowd" class="crowd"></p>`;
-const tools = (full = false) => `<div class="tools">${crowd()}${full ? `<button class="past" id="past">${Icons.History}${W.records}</button>` : ''}${switcher()}</div>`;
+// 首頁左上是對局紀錄（線上人數放在隨機配對旁邊）；等待的畫面左上是線上人數
+const tools = (full = false) => `<div class="tools">${full ? `<button class="past" id="past">${Icons.History}${W.records}</button>` : crowd()}${switcher()}</div>`;
 function manual() {
   const [title, lead, cards, cardsText, turn, step1, step2, build, up, first, low, score, scoreText, cost, multiply, count, bonus, none, sum, ok] = W.book;
   const ex = (i, ids, cls = '') => `<div class="ex ${cls}" role="img" aria-label="${W.bookCards[i]}">${ids.map(id => card(id)).join('')}</div>`;
@@ -95,10 +96,13 @@ function home(code = '') {
   const going = solo?.game && solo.game.phase !== 'matchEnd';
   const nameBox = `<label>${W.yourName}<input type="text" id="name" maxlength="12" autocomplete="nickname" value="${esc(plain(store.get('name')))}" placeholder="${W.investigator}"></label>`;
   const invited = () => `<div class="modes invite">${nameBox}<h2>${W.invited} <span class="num">${code}</span></h2><button class="main" id="joinlink">${W.joinInvite}</button><button class="link" id="nolink">${W.ownRoom}</button></div>`;
-  const withFriend = () => `<h2>${W.friendHead}</h2>${nameBox}
-    <div class="open">${roundPick('r')}<div class="pair"><button class="main" id="create">${W.create}</button><button id="seek">${W.random}</button></div></div>
-    <div class="enter"><form class="joinrow" id="join"><label>${W.friendCode}<input type="text" id="code" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button>${W.join}</button></form>
-    ${old ? `<button id="resume">${W.backTo(esc(old.code))}</button>` : ''}</div>`;
+  // 名字和局數兩邊都用得到；下面依「跟誰玩」分成兩區
+  const withFriend = () => `<h2>${W.friendHead}</h2><div class="open">${nameBox}${roundPick('r')}</div>
+    <section class="way"><header><h3>${W.withFriend}</h3>${old ? `<button class="link" id="resume">${W.backTo(esc(old.code))}</button>` : ''}</header>
+      <button class="main" id="create">${W.create}</button>
+      <form class="joinrow" id="join"><input type="text" id="code" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="${W.friendCode}" placeholder="${W.friendCode}"><button>${W.join}</button></form></section>
+    <section class="way anyone"><header><h3>${W.withAnyone}</h3>${crowd()}</header>
+      <button id="seek">${W.random}</button></section>`;
   const withBot = () => `<h2>${W.botHead}</h2><fieldset class="levels"><legend>${W.level}</legend>${W.levels.map((l, i) => `<label${i === 3 ? ' class="hell"' : ''}><input type="radio" name="l" value="${i}" ${i === lv ? 'checked' : ''}><span><b>${l.name}</b><small>${l.about}</small></span>${i === 3 ? Art.eye(1) + Art.eye(10) : ''}</label>`).join('')}</fieldset>
     <div class="open">${roundPick('rb')}${going ? `<div class="pair"><button class="main" id="goon" aria-label="${W.resumeLabel(W.levels[solo.level].name, solo.game.round)}">${W.resume(solo.game.round)}</button><button id="solo">${W.restart}</button></div>` : `<button class="main" id="solo">${W.start}</button>`}</div>`;
   // 手機用分頁一次看一邊；電腦版夠寬，兩邊同時攤開（版面都在 style.css）
@@ -516,9 +520,11 @@ function recText(r) {
   return [[W.title, recWho(r), recKind(r), recDate(r), W.recScore(signed(me), signed(op))].join(' | '), ...(r.gap ? [W.recGap] : []),
     ...r.games.flatMap((g, i) => ['', recHead(r, i), ...(g.h ? [W.recHand(W.you, recCards(g.h))] : []), ...(g.o ? [W.recHand(recWho(r), recCards(g.o))] : []), ...g.m.map((m, k) => `${k + 1}. ${recMove(r, m)}`)])].join('\n');
 }
+const chip = id => `<span class="k${E.colorOf(id)}"><span class="sw">${E.valueOf(id) || W.pactMark}</span></span>`;
+const recChips = (who, ids) => `<div class="held" role="img" aria-label="${esc(W.recHand(who, recCards(ids)))}"><p>${esc(W.recOpen(who))}</p>${sortHand(ids).map(chip).join('')}</div>`;
 function recBody(r) {
-  return `${r.gap ? `<p>${W.recGap}</p>` : ''}${r.games.map((g, i) => `<h3>${esc(recHead(r, i))}</h3>${g.h ? `<p>${esc(W.recHand(W.you, recCards(g.h)))}</p>` : ''}${g.o ? `<p>${esc(W.recHand(recWho(r), recCards(g.o)))}</p>` : ''}
-    <ol>${g.m.map(m => `<li class="k${E.colorOf(m[1])}"><span class="sw">${E.valueOf(m[1]) || W.pactMark}</span><span>${esc(recMove(r, m))}</span></li>`).join('')}</ol>`).join('')}`;
+  return `${r.gap ? `<p>${W.recGap}</p>` : ''}${r.games.map((g, i) => `<h3>${esc(recHead(r, i))}</h3>${g.h ? recChips(W.you, g.h) : ''}${g.o ? recChips(recWho(r), g.o) : ''}
+    <ol>${g.m.map(m => `<li>${chip(m[1])}<span>${esc(recMove(r, m))}</span></li>`).join('')}</ol>`).join('')}`;
 }
 function openRecords(first = false) {
   const list = store.get('log') || [], el = $('#records');
