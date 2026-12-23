@@ -208,7 +208,7 @@ fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3
 /* 檔案區底下鋪同一地點的照片，壓暗到不影響數字 */
 .lane::before{content:"";position:absolute;inset:0;border-radius:inherit;background:center 48%/cover;opacity:.3;pointer-events:none;-webkit-mask:linear-gradient(#000 40%,#0003 88%);mask:linear-gradient(#000 40%,#0003 88%)}
 .lane.opp::before{-webkit-mask:linear-gradient(#0003 12%,#000 60%);mask:linear-gradient(#0003 12%,#000 60%)}
-.lane:nth-child(5n+1)::before{background-image:url(img/place0.webp?v=2)}.lane:nth-child(5n+2)::before{background-image:url(img/place1.webp?v=2)}.lane:nth-child(5n+3)::before{background-image:url(img/place2.webp?v=2)}.lane:nth-child(5n+4)::before{background-image:url(img/place3.webp?v=2)}.lane:nth-child(5n+5)::before{background-image:url(img/place4.webp?v=2)}
+.lane:nth-child(5n+1)::before{background-image:url(img/place0.webp?v=3)}.lane:nth-child(5n+2)::before{background-image:url(img/place1.webp?v=3)}.lane:nth-child(5n+3)::before{background-image:url(img/place2.webp?v=3)}.lane:nth-child(5n+4)::before{background-image:url(img/place3.webp?v=3)}.lane:nth-child(5n+5)::before{background-image:url(img/place4.webp?v=3)}
 @media(prefers-contrast:more){.lane::before{display:none}}
 .lane .pt{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:22px;line-height:22px}
 .lane.opp .pt{top:4px;bottom:auto}
@@ -223,7 +223,7 @@ fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3
 .slot:last-of-type{container-type:size}
 @container (max-height:54px){.eye{display:none}}
 .card{position:relative;display:block;width:var(--cw);height:var(--ch);min-height:0;border-radius:7px;background:var(--c);color:var(--t);overflow:hidden;padding:0;border:0;box-shadow:0 0 0 1.5px var(--night);text-align:left}
-.k0{--c:#20576f;--t:#e8ede7}.k1{--c:#377361;--t:#e8ede7}.k2{--c:#63608b;--t:#e8ede7}.k3{--c:#5b5525;--t:#e8ede7}.k4{--c:#6f3f4e;--t:#e8ede7}
+.k0{--c:#0c737f;--t:#e8ede7}.k1{--c:#d0d4c3;--t:#0f191c}.k2{--c:#4d3b83;--t:#e8ede7}.k3{--c:#c1933f;--t:#0f191c}.k4{--c:#832834;--t:#e8ede7}
 .card .n{position:absolute;left:6px;top:2px;font-size:25px;font-weight:900;line-height:24px;letter-spacing:-.03em}
 .card .n.g{font-size:16px;font-weight:var(--w8);left:5px;letter-spacing:0;white-space:nowrap}
 .card .i{position:absolute;right:4px;top:4px;height:20px}

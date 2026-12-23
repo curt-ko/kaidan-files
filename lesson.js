@@ -3,7 +3,7 @@
   if (typeof module === 'object' && module.exports) module.exports = make(require('./engine.js'));
   else root.Lesson = make(root.Engine);
 })(typeof self !== 'undefined' ? self : this, function (E) {
-  // 地點：0 地下鐵（藍）、1 廢棄醫院（綠）、2 深夜廣播（紫）、3 山林禁區（橄欖）、4 舊戲院（酒紅）；數字 0 = 懸賞協議
+  // 地點：0 地下鐵（青綠）、1 廢棄醫院（骨白）、2 深夜廣播（紫）、3 山林禁區（赭黃）、4 舊戲院（酒紅）；數字 0 = 懸賞協議
   const id = (c, v) => c * 13 + (v ? v + 2 : 0);
   const [SUB, HOS, RAD, WOOD, FILM] = [0, 1, 2, 3, 4];
   const ids = (c, ...v) => v.map(x => id(c, x));

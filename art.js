@@ -3,7 +3,7 @@
 const ICON = ['Train', 'Hospital', 'RadioReceiver', 'TreePine', 'FilmReel'];
 
 // 地點照片。用在空的棄置區
-const scene = c => `<img class="scene" src="img/place${c}.webp?v=2" alt="" draggable="false">`;
+const scene = c => `<img class="scene" src="img/place${c}.webp?v=3" alt="" draggable="false">`;
 
 // 眼睛：異常指數 1 完全閉著，10 完全睜開並充血
 const lid = v => { const o = 3 + v * 2.7; return `M2 20Q30 ${20 - o} 58 20Q30 ${20 + o} 2 20z`; };
