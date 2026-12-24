@@ -5,13 +5,13 @@ const ICON = ['Train', 'Hospital', 'RadioReceiver', 'TreePine', 'FilmReel'];
 // 地點照片。用在空的棄置區
 const scene = c => `<img class="scene" src="img/place${c}.webp?v=5" alt="" draggable="false">`;
 
-// 眼睛：首頁的地獄選項與「輪到你」的提示。1 閉著，其餘睜開；同一條眼瞼、同樣五根睫毛
-// 眼珠上緣被眼瞼壓住、下面露白，瞳孔的紅點和牌上人影的眼睛一樣。線條跟著文字顏色走
+// 眼睛：首頁的地獄選項與「輪到你」的提示。1 閉著；10 睜開並充血，大小兩張（tools/build-eye.py），小的血絲較少
 const defs = document.createElement('div'); document.body.prepend(defs);
-const N = '#0f191c', LID = 'M4 23Q30 9 56 23Q30 42 4 23z';
-const eye = v => `<svg class="eye" viewBox="0 0 60 40" aria-hidden="true">${v === 1
-  ? '<path d="M4 18Q30 31 56 18M12 23 8 30M21 26 19 33M30 27V35M39 26 41 33M48 23 52 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'
-  : `<path d="${LID}" fill="#e8ede7"/><path d="M22.670 16.200A8.500 8.500 0 1 0 37.330 16.200z" fill="${N}"/><circle cx="30" cy="21" r="2.600" fill="#e5484d"/><path d="${LID}M12 19.400 8 12.500M21 16.800 19 9.500M30 16V7M39 16.800 41 9.500M48 19.400 52 12.500" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`}</svg>`;
+const N = '#0f191c';
+const eye = (v, big) => v === 1
+  ? '<svg class="eye" viewBox="0 0 60 40" aria-hidden="true"><path d="M4 18Q30 31 56 18M12 23 8 30M21 26 19 33M30 27V35M39 26 41 33M48 23 52 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>'
+  : `<img class="eye" src="img/eye${big ? '' : '-s'}.svg?v=1" width="60" height="40" alt="" draggable="false">`;
+addEventListener('load', () => { new Image().src = 'img/eye.svg?v=1'; }); // 先抓好，輪到你時才不會慢半拍
 
 // 牌面場景：畫滿整張牌（viewBox 0 0 100 128），由遠到近一層疊一層，色塊只重疊、不邊靠邊；
 // 上半部融進牌色的霧，數字與圖示才清楚。顏色是牌色的深淺階（style.css 的 --d 深、--e 更深、--l 亮）

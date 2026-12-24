@@ -384,7 +384,7 @@ function myTurnStarts() {
   if (S.lesson) return; // 教學有自己的說明，不蓋住畫面
   navigator.vibrate?.([60, 90, 60]);
   const el = $('#turn');
-  el.innerHTML = `<div>${Art.eye(10)}<b>${W.myTurn}</b></div>`;
+  el.innerHTML = `<div>${Art.eye(10, 1)}<b>${W.myTurn}</b></div>`;
   el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   clearTimeout(turnT); turnT = setTimeout(hideTurn, 1700);
 }
