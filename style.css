@@ -87,10 +87,9 @@ fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3
 .levels b{font-size:17px;font-weight:var(--w8);color:var(--fog);white-space:nowrap}.levels small{font-size:15px;font-weight:400}
 /* 地獄：眼睛平常閉著，選了才睜開，整列變紅 */
 .levels .hell:has(:checked){background:var(--red);color:#fff}
-.hell .eye{left:auto;right:12px;top:50%;bottom:auto;width:46px;height:31px;margin-top:-16px;transition:transform .3s cubic-bezier(.2,.9,.3,1.2),opacity .16s}
-.hell svg.eye{color:var(--soft)}.hell img.eye{right:8px;width:63px;height:42px;margin-top:-21px}
-.hell img.eye,.hell:has(:checked) svg.eye{opacity:0;transform:scaleY(.3)}
-.hell:has(:checked) img.eye{opacity:1;transform:none}
+.hell .eye{left:auto;right:8px;top:50%;bottom:auto;width:63px;height:42px;margin-top:-21px;transition:transform .3s cubic-bezier(.2,.9,.3,1.2),opacity .16s}
+.hell .eye:last-of-type,.hell:has(:checked) .eye:first-of-type{opacity:0;transform:scaleY(.3)}
+.hell:has(:checked) .eye:last-of-type{opacity:1;transform:none}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pair button{padding-inline:8px;white-space:nowrap}
 .joinrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 #code{padding-block:0;line-height:1;text-transform:uppercase;font-size:22px;font-weight:var(--w8);letter-spacing:.14em}#code::placeholder{font-size:17px;font-weight:400;letter-spacing:0;text-transform:none}
@@ -192,7 +191,7 @@ fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3
   .qr{width:clamp(160px,22dvh,220px);height:clamp(160px,22dvh,220px)}
 }
 /* 視窗比較窄：地獄的眼睛移到右上角，讓說明有地方放 */
-@media(min-width:860px) and (max-width:1180px) and (min-height:521px){.levels label{padding:6px 12px}.hell .eye{top:8px;right:10px;margin:0;width:38px;height:26px}.hell img.eye{top:3px;right:5px;margin:0;width:51px;height:34px}.open>*{flex-basis:185px}.open .rounds{flex-basis:210px}.rounds label{padding:0 6px}.learn>svg{display:none}
+@media(min-width:860px) and (max-width:1180px) and (min-height:521px){.levels label{padding:6px 12px}.hell .eye{top:3px;right:5px;margin:0;width:51px;height:34px}.open>*{flex-basis:185px}.open .rounds{flex-basis:210px}.rounds label{padding:0 6px}.learn>svg{display:none}
   .mode:has(#name){grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:none;align-content:space-between;column-gap:8px}.way:not(.anyone),.way form{display:contents}.way header{grid-column:1/-1;min-height:44px;margin-block:-6px}
   .anyone{grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding-top:var(--gap)}.anyone header{grid-column:1;margin:0;justify-content:flex-start}.joinrow button{padding-inline:16px}}
 @media(min-width:860px) and (max-width:940px) and (min-height:521px){.fan{--ch:clamp(120px,min(25dvh,14.6vw),140px)}}

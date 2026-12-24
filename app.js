@@ -103,7 +103,7 @@ function home(code = '') {
       <form class="joinrow" id="join"><input type="text" id="code" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="${W.friendCode}" placeholder="${W.friendCode}"><button>${W.join}</button></form></section>
     <section class="way anyone"><header><h3>${W.withAnyone}</h3>${crowd()}</header>
       <button id="seek">${W.random}</button></section>`;
-  const withBot = () => `<h2>${W.botHead}</h2><fieldset class="levels"><legend>${W.level}</legend>${W.levels.map((l, i) => `<label${i === 3 ? ' class="hell"' : ''}><input type="radio" name="l" value="${i}" ${i === lv ? 'checked' : ''}><span><b>${l.name}</b><small>${l.about}</small></span>${i === 3 ? Art.eye(1) + Art.eye(10) : ''}</label>`).join('')}</fieldset>
+  const withBot = () => `<h2>${W.botHead}</h2><fieldset class="levels"><legend>${W.level}</legend>${W.levels.map((l, i) => `<label${i === 3 ? ' class="hell"' : ''}><input type="radio" name="l" value="${i}" ${i === lv ? 'checked' : ''}><span><b>${l.name}</b><small>${l.about}</small></span>${i === 3 ? Art.eye('-shut') + Art.eye('-s') : ''}</label>`).join('')}</fieldset>
     <div class="open">${roundPick('rb')}${going ? `<div class="pair"><button class="main" id="goon" aria-label="${W.resumeLabel(W.levels[solo.level].name, solo.game.round)}">${W.resume(solo.game.round)}</button><button id="solo">${W.restart}</button></div>` : `<button class="main" id="solo">${W.start}</button>`}</div>`;
   // 手機用分頁一次看一邊；電腦版夠寬，兩邊同時攤開（版面都在 style.css）
   app.innerHTML = `<div class="lobby">${tools(true)}${cover()}
@@ -384,7 +384,7 @@ function myTurnStarts() {
   if (S.lesson) return; // 教學有自己的說明，不蓋住畫面
   navigator.vibrate?.([60, 90, 60]);
   const el = $('#turn');
-  el.innerHTML = `<div>${Art.eye(10, 1)}<b>${W.myTurn}</b></div>`;
+  el.innerHTML = `<div>${Art.eye()}<b>${W.myTurn}</b></div>`;
   el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   clearTimeout(turnT); turnT = setTimeout(hideTurn, 1700);
 }

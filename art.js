@@ -5,12 +5,10 @@ const ICON = ['Train', 'Hospital', 'RadioReceiver', 'TreePine', 'FilmReel'];
 // 地點照片。用在空的棄置區
 const scene = c => `<img class="scene" src="img/place${c}.webp?v=5" alt="" draggable="false">`;
 
-// 眼睛：首頁的地獄選項與「輪到你」的提示。1 閉著；10 睜開並充血，大小兩張（tools/build-eye.py），小的血絲較少
+// 眼睛：首頁的地獄選項（-shut 閉著、-s 睜開）與「輪到你」的提示（大張）。三張同一個外框，由 tools/build-eye.py 產生
 const defs = document.createElement('div'); document.body.prepend(defs);
 const N = '#0f191c';
-const eye = (v, big) => v === 1
-  ? '<svg class="eye" viewBox="0 0 60 40" aria-hidden="true"><path d="M4 18Q30 31 56 18M12 23 8 30M21 26 19 33M30 27V35M39 26 41 33M48 23 52 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>'
-  : `<img class="eye" src="img/eye${big ? '' : '-s'}.svg?v=1" width="60" height="40" alt="" draggable="false">`;
+const eye = (k = '') => `<img class="eye" src="img/eye${k}.svg?v=1" width="60" height="40" alt="" draggable="false">`;
 addEventListener('load', () => { new Image().src = 'img/eye.svg?v=1'; }); // 先抓好，輪到你時才不會慢半拍
 
 // 牌面場景：畫滿整張牌（viewBox 0 0 100 128），由遠到近一層疊一層，色塊只重疊、不邊靠邊；
