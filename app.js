@@ -813,30 +813,37 @@ document.addEventListener('click', e => {
   Sound.play(b.matches('#create,#seek,#rematch,#joinlink,#resume,#solo,#goon,[value=yes]') ? 'open' : 'ui');
 });
 // 鍵盤操作：等同點按畫面上對應的位置
+// 看按下的是鍵盤上哪個鍵，不看打出來的字：開著中文輸入法時，1 會變成「ㄅ」或 Process，空白可能是全形
+const keyOf = e => {
+  const c = e.code || '', n = /^(?:Digit|Numpad)(\d)$/.exec(c);
+  return n ? (e.shiftKey ? '' : n[1]) : { Space: ' ', ShiftLeft: 'Shift', ShiftRight: 'Shift', Enter: 'Enter', NumpadEnter: 'Enter', Escape: 'Escape' }[c] ?? e.key;
+};
 const press = (e, s) => { const el = app.querySelector(s); if (el && !el.disabled) { e.preventDefault(); el.click(); } };
 const canKey = e => view && S && !e.metaKey && !e.ctrlKey && !e.altKey && !document.querySelector('dialog[open]') && !e.target.closest?.('input');
 // Shift 丟牌：單獨按一下、放開時才算；跟別的鍵或滑鼠一起按（截圖、切換焦點）不算
 let shift = false, spaced = false;
-addEventListener('keydown', e => { if (e.key !== 'Shift') shift = false; else if (!e.repeat) shift = !!canKey(e); }, true);
+addEventListener('keydown', e => { if (keyOf(e) !== 'Shift') shift = false; else if (!e.repeat) shift = !!canKey(e); }, true);
 for (const t of ['pointerdown', 'blur']) addEventListener(t, () => { shift = false; });
 addEventListener('keyup', e => {
-  if (e.key === ' ' && spaced) { spaced = false; e.preventDefault(); }
-  if (e.key !== 'Shift' || !shift) return;
+  const k = keyOf(e);
+  if (k === ' ' && spaced) { spaced = false; e.preventDefault(); }
+  if (k !== 'Shift' || !shift) return;
   shift = false;
   if (canKey(e) && view.phase === 'play' && sel !== null && !pend) press(e, '.pile.go');
 });
 addEventListener('keydown', e => {
   if (!view || !S || e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return;
+  const k = keyOf(e);
   // 空白鍵放牌：剛用滑鼠點過的牌還有焦點，不能讓瀏覽器把空白鍵當成再點它一次；焦點在檔案或棄置區上則照一般按鈕
-  if (e.key === ' ' && canKey(e) && view.phase === 'play' && sel !== null && !pend && !e.target.closest?.('.lane,.pile')) { e.preventDefault(); spaced = true; return press(e, 'button.lane.go'); }
-  if (e.target.closest?.('input') || (e.target.closest?.('button') && (e.key === 'Enter' || e.key === ' '))) return;
+  if (k === ' ' && canKey(e) && view.phase === 'play' && sel !== null && !pend && !e.target.closest?.('.lane,.pile')) { e.preventDefault(); spaced = true; return press(e, 'button.lane.go'); }
+  if (e.target.closest?.('input') || (e.target.closest?.('button') && (k === 'Enter' || k === ' '))) return;
   const hit = s => press(e, s);
-  if (S.lesson && e.key === 'Enter' && $('#coach.on .main')) { e.preventDefault(); return $('#coach .main').click(); }
-  if (view.phase !== 'play') { if (e.key === 'Enter') hit(peek ? '#tally' : '#next'); else if (e.key === 'Escape' && peek) hit('#tally'); return; }
-  if (pend && /^[1-5]$/.test(e.key)) hit(`.pile.go[data-pile="${e.key - 1}"]`); // 出完牌要抽牌時，數字鍵拿棄置區
-  else if (/^[1-8]$/.test(e.key)) hit(`.hand .card:nth-child(${e.key})`);
-  else if (e.key === 'Enter') hit('#deck');
-  else if (e.key === 'Escape') hit(pend ? '#undo' : '.hand .sel');
+  if (S.lesson && k === 'Enter' && $('#coach.on .main')) { e.preventDefault(); return $('#coach .main').click(); }
+  if (view.phase !== 'play') { if (k === 'Enter') hit(peek ? '#tally' : '#next'); else if (k === 'Escape' && peek) hit('#tally'); return; }
+  if (pend && /^[1-5]$/.test(k)) hit(`.pile.go[data-pile="${k - 1}"]`); // 出完牌要抽牌時，數字鍵拿棄置區
+  else if (/^[1-8]$/.test(k)) hit(`.hand .card:nth-child(${k})`);
+  else if (k === 'Enter') hit('#deck');
+  else if (k === 'Escape') hit(pend ? '#undo' : '.hand .sel');
 });
 $('#leave').addEventListener('close', e => { if (e.target.returnValue === 'yes') leave(); e.target.returnValue = ''; });
 
