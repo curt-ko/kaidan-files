@@ -82,12 +82,12 @@ fieldset label:has(:checked){background:var(--raise);color:var(--fog);font-weigh
 fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3px}
 .rounds label{justify-content:center;white-space:nowrap}
 .levels{grid-template-columns:1fr;gap:6px}
-.levels label{min-height:46px;padding:5px 14px}
+.levels label{--in:14px;min-height:46px;padding:5px var(--in)}
 .levels span{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px}
 .levels b{font-size:17px;font-weight:var(--w8);color:var(--fog);white-space:nowrap}.levels small{font-size:15px;font-weight:400}
-/* 地獄：眼睛平常閉著，選了才睜開，整列變紅 */
+/* 地獄：眼睛平常閉著，選了才睜開，整列變紅。右眼角離邊跟左邊的字一樣遠（尖角多出去 3%），圖裡的眼睛中心在 48.25% 高 */
 .levels .hell:has(:checked){background:var(--red);color:#fff}
-.hell .eye{left:auto;right:8px;top:50%;bottom:auto;width:63px;height:42px;margin-top:-21px;transition:transform .3s cubic-bezier(.2,.9,.3,1.2),opacity .16s}
+.hell .eye{--w:56px;left:auto;right:calc(var(--in) - var(--w)*.04);top:50%;bottom:auto;width:var(--w);height:auto;aspect-ratio:3/2;translate:0 -48.25%;transition:transform .3s cubic-bezier(.2,.9,.3,1.2),opacity .16s}
 .hell .eye:last-of-type,.hell:has(:checked) .eye:first-of-type{opacity:0;transform:scaleY(.3)}
 .hell:has(:checked) .eye:last-of-type{opacity:1;transform:none}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pair button{padding-inline:8px;white-space:nowrap}
@@ -172,7 +172,7 @@ fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3
   .lobby :is(.desk button,input[type=text]){min-height:var(--ctl);font-size:var(--txt)}.lobby .desk .main{font-size:calc(var(--txt)*1.08);font-weight:var(--w8)}
   .levels{flex:1;grid-template-columns:1fr 1fr;gap:calc(var(--gap)*.7)}
   .levels legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .levels label{min-height:calc(var(--ctl)*1.32);padding:6px 16px;background:var(--lane)}
+  .levels label{--in:16px;min-height:calc(var(--ctl)*1.32);padding:6px var(--in);background:var(--lane)}.levels .hell{container-type:inline-size}.hell .eye{--w:23cqw}
   .levels span{display:block}.levels b{display:block;font-size:calc(var(--txt)*1.14);line-height:1.35}.levels small{display:block;font-size:max(15px,var(--txt)*.89);line-height:1.35;text-wrap:balance}.levels label:not(:has(:checked)) small{color:#cbd4ce}
   /* 局數連成一條切換鈕，跟旁邊要按下去的紅色按鈕分得開 */
   .rounds{gap:0;padding:4px;border-radius:12px;background:#0a1214}.rounds label{min-height:max(44px,var(--ctl) - 8px);padding:0 12px;border-radius:9px;background:none}
@@ -190,8 +190,8 @@ fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3
   .roomcode{justify-self:start;font-size:clamp(46px,6.2vw,116px);line-height:1}
   .qr{width:clamp(160px,22dvh,220px);height:clamp(160px,22dvh,220px)}
 }
-/* 視窗比較窄：地獄的眼睛移到右上角，讓說明有地方放 */
-@media(min-width:860px) and (max-width:1180px) and (min-height:521px){.levels label{padding:6px 12px}.hell .eye{top:3px;right:5px;margin:0;width:51px;height:34px}.open>*{flex-basis:185px}.open .rounds{flex-basis:210px}.rounds label{padding:0 6px}.learn>svg{display:none}
+/* 視窗比較窄：地獄的眼睛跟「地獄」兩個字同一行，讓說明有地方放 */
+@media(min-width:860px) and (max-width:1180px) and (min-height:521px){.levels label{--in:12px}.hell .eye{--w:40px;margin-top:calc(max(15px,var(--txt)*.89)*-.675)}.open>*{flex-basis:185px}.open .rounds{flex-basis:210px}.rounds label{padding:0 6px}.learn>svg{display:none}
   .mode:has(#name){grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:none;align-content:space-between;column-gap:8px}.way:not(.anyone),.way form{display:contents}.way header{grid-column:1/-1;min-height:44px;margin-block:-6px}
   .anyone{grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding-top:var(--gap)}.anyone header{grid-column:1;margin:0;justify-content:flex-start}.joinrow button{padding-inline:16px}}
 @media(min-width:860px) and (max-width:940px) and (min-height:521px){.fan{--ch:clamp(120px,min(25dvh,14.6vw),140px)}}
