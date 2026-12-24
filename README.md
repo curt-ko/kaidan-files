@@ -94,6 +94,7 @@ python3 -m http.server 8765 --bind 127.0.0.1
 | `record.js` | 對局紀錄 |
 | `art.js` | 牌面場景與人影、眼睛，以及背景、地點照片的位置 |
 | `img/` | 首頁背景、貼上玻璃的手、五個地點與牌背都用 Gemini 生成，再裁切、調色、壓縮 |
+| `img/share.jpg` | 分享到社群時的縮圖，由 `tools/build-share.js` 產生；換圖時把 `index.html` 裡 `og:image` 的 `?v=` 往上加 |
 | `sound.js` | 所有音效，即時合成，沒有音檔 |
 | `icons.js` | 遊戲用到的圖示，由 `tools/build-icons.mjs` 產生 |
 | `app.js` | 畫面與對局流程 |
