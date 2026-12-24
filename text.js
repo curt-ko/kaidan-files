@@ -173,7 +173,7 @@
     lost: ['網路中斷，正在重新連線…', 'Connection lost. Reconnecting…'],
     log: ['調查紀錄', 'Case log'],
     logEmpty: ['還沒有人出牌', 'No one has played yet'],
-    keys: [['選左起第幾張', '放進檔案', '丟掉', '抽牌庫', '收回'], ['pick a card', 'play', 'discard', 'draw', 'undo']],
+    keys: [['選左起第幾張', '放進檔案', '丟掉', '抽牌庫', '拿第幾疊棄牌', '收回'], ['pick a card', 'play', 'discard', 'draw', 'take a discard', 'undo']],
     moved: [(who, play, card, got) => `${who}${play ? '放了' : '丟了'}${card}，${got ? '拿走' + got : '抽牌庫'}`, (who, play, card, got) => `${who} ${play ? 'played' : 'discarded'} ${card}, ${got ? 'took ' + got : 'drew from the deck'}`],
     oppDid: [(who, play, card) => `${who}${play ? '放了' : '丟了'}<b>${card}</b>`, (who, play, card) => `${who} ${play ? 'played' : 'discarded'} <b>${card}</b>`],
     oppTook: [(who, card) => `${who}拿走<b>${card}</b>`, (who, card) => `${who} took <b>${card}</b>`],
