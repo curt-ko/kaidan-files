@@ -86,7 +86,7 @@ fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3
 .levels span{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px}
 .levels b{font-size:17px;font-weight:var(--w8);color:var(--fog);white-space:nowrap}.levels small{font-size:15px;font-weight:400}
 /* 地獄：眼睛平常閉著，選了才睜開，整列變紅 */
-.levels .hell:has(:checked){background:var(--red);color:#fff}
+.levels .hell:has(:checked){background:var(--red);color:#fff}.hell .eye{color:var(--fog)}
 .hell .eye{left:auto;right:12px;top:50%;bottom:auto;width:46px;height:31px;margin-top:-16px;transition:transform .3s cubic-bezier(.2,.9,.3,1.2),opacity .16s}
 .hell .eye:first-of-type path{stroke:var(--soft)}
 .hell .eye:last-of-type,.hell:has(:checked) .eye:first-of-type{opacity:0;transform:scaleY(.3)}
