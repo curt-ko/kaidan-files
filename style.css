@@ -10,8 +10,12 @@
 @media(min-width:860px) and (min-height:521px){:root{--w9:650;--w8:550;--w7:550;--wn:650}}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--night);color:var(--fog);font:400 17px/1.55 Kaidan,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--night);color:var(--fog);font:400 17px/1.55 Kaidan,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+/* 點牌時手機會把字選起來、跳出搜尋，所以整頁的字都不能選，只有輸入框例外；房號與對局紀錄靠按鈕複製。
+   彈出視窗瀏覽器會自己打開選字，要另外寫 */
+body,dialog{-webkit-user-select:none;user-select:none}
 button,input{font:inherit;color:inherit}
+input{-webkit-user-select:text;user-select:text}
 button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:0;border-radius:10px;padding:8px 18px;background:var(--raise);color:var(--fog);font-weight:var(--w7);cursor:pointer;touch-action:manipulation}
 button svg{flex:none}
 button.main{background:var(--red);color:#fff}
@@ -236,7 +240,7 @@ fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3
 .card .n.g{font-size:16px;font-weight:var(--w8);left:5px;letter-spacing:0;white-space:nowrap}
 .card .i{position:absolute;right:4px;top:4px;height:20px}
 .card .i svg{display:block}
-.eye{position:absolute;left:8%;bottom:5%;width:84%;height:58%}
+.eye{pointer-events:none;position:absolute;left:8%;bottom:5%;width:84%;height:58%}
 /* 場景鋪滿整張牌，四邊各多出 1px，圓角邊緣才不會透出底色的細線 */
 .art{position:absolute;pointer-events:none;inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px)}.card .seal{inset:auto auto 9% 20%;width:60%;height:40%}
 .card.new{box-shadow:var(--ring)}
