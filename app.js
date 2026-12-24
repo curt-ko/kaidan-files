@@ -18,6 +18,7 @@ let lateT = 0, late = false, noted = 0;    // 加入房間等太久的計時；�
 let downT = 0, down = false;               // 一直連不上中繼站的計時
 let own = null;                          // 自己剛抽的牌正在飛進手牌
 let fx = null, quiet = null;            // 對手動作的動畫；玩家已經動手的那一手（不再跳提示）
+let peek = false, heap = null, reveal = false; // 結算時亮牌：收起結算框看整桌；heap 是點開的棄置區；reveal 是剛翻開那一下
 let pressed = false, dirty = false;      // 手指或滑鼠按著時先不重畫，免得點擊落空
 
 // ---- 牌面 ----
@@ -256,7 +257,7 @@ function hostChanged() {
 }
 function setView(v) {
   const was = view;
-  endFx(); endOwn();
+  endFx(); endOwn(); peek = false; heap = null;
   fresh = was && v.phase === 'play' && was.round === v.round && was.hand.length
     ? v.hand.find(c => !was.hand.includes(c)) ?? null : null;
   view = v; clearMove(); keepRecord(v);
@@ -620,9 +621,9 @@ function table() {
   const pile = c => {
     const pin = pend && pend.to === 'discard' && E.colorOf(pend.card) === c;
     const d = pin ? [...v.disc[c], pend.card] : fx && !fx.took && fx.draw === c ? [...v.disc[c], fx.got] : v.disc[c].filter(i => i !== hid), top = d[d.length - 1];
-    const ok = c === sc || (drawing && d.length > 0 && !pin);
+    const ok = c === sc || (drawing && d.length > 0 && !pin), look = peek && d.length > 0;
     const l = v.last, hot = !pend && l && l.to === 'discard' && l.card === top;
-    return `<button class="pile k${c} ${ok ? 'go' : ''}" data-pile="${c}" ${ok ? '' : 'disabled'} aria-label="${W.pileLabel(W.places[c], d.length ? E.valueOf(top) || W.pact : '')}">
+    return `<button class="pile k${c} ${ok ? 'go' : ''} ${look && heap === c ? 'looked' : ''}" data-pile="${c}" ${ok || look ? '' : 'disabled'} ${look ? `aria-pressed="${heap === c}"` : ''} aria-label="${W.pileLabel(W.places[c], d.length ? E.valueOf(top) || W.pact : '')}">
       ${d.length ? card(top, pin ? 'pend' : hot ? 'new' : '') : `<div class="void">${scene(c)}</div>`}
       ${d.length > 1 ? `<span class="cnt num">${d.length}</span>` : ''}<b>${!ok ? W.places[c] : drawing ? W.takeThis : W.discard}</b></button>`;
   };
@@ -630,23 +631,38 @@ function table() {
   const five = f => [0, 1, 2, 3, 4].map(f).join('');
   const msg = sending ? W.sending : fx ? W.oppPlaying(who) : !my ? (S.role === 'solo' ? W.oppThinking : oppOn() ? W.oppWait : W.oppGone)(who) : drawing ? W.nowDraw : picking ? W.nowPlace : W.nowPick;
   const live = p => E.sum(v.totals[p]) + (v.phase === 'play' ? E.scoreAll(v.exp[p].map(r => r.filter(i => i !== hid))) : 0);
-  app.innerHTML = `<div class="table ${my ? 'mine' : ''}">
+  const held = (name, ids, cls) => `<div class="held-row ${cls} ${reveal ? 'reveal' : ''}" role="img" aria-label="${W.handLabel(name, recCards(ids))}">${sortHand(ids).map(i => card(i)).join('')}</div>`;
+  app.innerHTML = `<div class="table ${my ? 'mine' : ''} ${peek ? 'peeking' : ''}">
     <div class="bar"><div class="who">${S.role === 'solo' ? '' : `<span class="dot ${oppOn() ? 'on' : ''}" role="img" aria-label="${oppOn() ? W.online : W.offline}"></span>`}<span class="nm">${who}</span><b class="num">${signed(live(1))}</b></div>
       <div class="you"><span class="nm">${W.you}</span><b class="num">${signed(live(0))}</b></div>${v.rounds > 1 ? `<span class="rd" aria-label="${W.roundLabel(v.round, v.rounds)}">${W.round(v.round, v.rounds)}</span>` : ''}
       <button id="sound" aria-label="${W.sound}" aria-pressed="${Sound.on}" title="${Sound.on ? W.mute : W.unmute}">${Sound.on ? Icons.Volume : Icons.VolumeOff}<span class="lbl">${Sound.on ? W.soundIsOn : W.soundIsOff}</span></button><button id="help" aria-label="${W.rules}" title="${W.rules}">${Icons.BookOpen}<span class="lbl">${W.rules}</span></button><button id="exit" aria-label="${W.leave}" title="${W.leave}">${Icons.LogOut}<span class="lbl">${W.leave}</span></button></div>
-    <div class="board">${five(c => lane(1, c))}${five(pile)}${five(c => lane(0, c))}</div>
+    ${peek && v.oppCards ? held(who, v.oppCards, 'theirs') : ''}<div class="board">${five(c => lane(1, c))}${five(pile)}${five(c => lane(0, c))}</div>
     <aside class="log"><h2>${W.log}</h2>${moves.length ? `<ol>${moves.map(m => `<li class="k${E.colorOf(m.card)}"><span class="sw">${E.valueOf(m.card) || W.pactMark}</span><span>${moveText(m)}</span></li>`).join('')}</ol>` : `<p>${W.logEmpty}</p>`}
       <p class="keys">${['<kbd>1</kbd>–<kbd>8</kbd>', '<kbd>↑</kbd>', '<kbd>↓</kbd>', '<kbd>Enter</kbd>', '<kbd>Esc</kbd>'].map((k, i) => `<span>${k} ${W.keys[i]}</span>`).join(' ')}</p></aside>
-    <div class="act">${timed() && !left ? `<i id="time" hidden></i>` : ''}<p>${timed() && !left ? `<b id="secs" class="num" role="timer" hidden></b>` : ''}${msg}<small class="${linked ? '' : 'lost'}">${linked ? moveText(v.last) : Icons.WifiOff + W.lost}</small></p>
+    ${peek ? `<div class="act"><p>${heap === null ? (v.oppCards ? `${W.shown(who)}<small>${W.pileTip}</small>` : W.pileTip) : `${W.pileOpen(W.places[heap])}<span class="heap">${v.disc[heap].map(chip).join('')}</span>`}</p>
+      <button class="deck" id="tally">${W.backToScore}</button></div>${held(W.you, v.hand, 'ours')}` : `<div class="act">${timed() && !left ? `<i id="time" hidden></i>` : ''}<p>${timed() && !left ? `<b id="secs" class="num" role="timer" hidden></b>` : ''}${msg}<small class="${linked ? '' : 'lost'}">${linked ? moveText(v.last) : Icons.WifiOff + W.lost}</small></p>
       ${pend && !sending ? `<button class="undo" id="undo">${Icons.Undo}${W.undo}</button>` : ''}
       <button class="deck ${drawing ? 'go' : ''} ${v.deck <= 8 ? 'low' : ''}" id="deck" ${drawing ? '' : 'disabled'} aria-label="${W.deckLabel(v.deck)}">${Icons.Layers}${W.deck} <span class="num">${v.deck}</span></button></div>
-    <div class="hand">${sortHand(v.hand).filter(i => !pend || i !== pend.card).map(i => `<button class="card k${E.colorOf(i)} ${i === sel ? 'sel' : ''} ${own?.card === i ? 'away' : i === fresh ? 'new' : ''}" data-card="${i}" aria-pressed="${i === sel}" aria-label="${cardName(i)}">${face(i)}</button>`).join('')}</div>
-  </div>${left ? leftBox() : v.phase === 'play' || fx || own ? '' : result()}`;
+    <div class="hand">${sortHand(v.hand).filter(i => !pend || i !== pend.card).map(i => `<button class="card k${E.colorOf(i)} ${i === sel ? 'sel' : ''} ${own?.card === i ? 'away' : i === fresh ? 'new' : ''}" data-card="${i}" aria-pressed="${i === sel}" aria-label="${cardName(i)}">${face(i)}</button>`).join('')}</div>`}
+  </div>${left ? leftBox() : v.phase === 'play' || fx || own || peek ? '' : result()}`;
+  reveal = false; if (peek) spread();
   if (focusKey) app.querySelector(focusKey)?.focus({ preventScroll: true });
   if (fx && !fx.started) startFx();
   if (own && !own.started) startOwn();
   showClock(); coach();
 }
+// 亮牌時每一張都要看得到數字：檔案太長、疊起來會切到數字時，整桌改排成小方塊
+function spread() {
+  const lanes = [...app.querySelectorAll('.lane')], ids = i => view.exp[i < 5 ? 1 : 0][i % 5];
+  const cut = lanes.some(l => {
+    const s = [...l.querySelectorAll('.slot')]; if (s.length < 2) return false;
+    const c = getComputedStyle(l), px = k => parseFloat(c[k]), row = c.flexDirection === 'row';
+    return row ? (s.length - 1) * 25 + s.at(-1).offsetWidth > l.clientWidth - px('paddingLeft') - px('paddingRight')
+      : (s.length - 1) * (parseFloat(getComputedStyle(s[0].querySelector('.n')).lineHeight) + 1) + 30 > l.clientHeight - px('paddingTop') - px('paddingBottom');
+  });
+  if (cut) lanes.forEach((l, i) => { l.querySelectorAll('.slot').forEach(s => s.remove()); l.insertAdjacentHTML('afterbegin', `<span class="heap">${ids(i).map(chip).join('')}</span>`); });
+}
+addEventListener('resize', () => peek && render());
 // 隨機配到的對手走了：可以繼續等，或換下一位
 function leftBox() {
   return `<div class="veil"><section class="result left" role="dialog" aria-label="${W.oppLeft}"><h2>${W.oppLeft}</h2><p>${W.oppLeftWhy}</p>
@@ -664,7 +680,7 @@ function result() {
     ${W.places.map((p, c) => row(`<span class="sw k${c}">${Icons[Art.ICON[c]]}</span>${p}`, pts(0, c), pts(1, c))).join('')}
     ${v.rounds > 1 ? row(W.thisRound, signed(a), signed(b)) : ''}${row(W.total, signed(me), signed(op), 'sum')}</tbody></table>
     ${gone() ? `<p>${W.oppLeft}</p><button class="main" id="rematch">${W.nextOpp}</button>` : `<button class="main" id="next" ${sending ? 'disabled' : ''}>${sending ? W.preparing : done ? W.again : W.nextRound}</button>`}
-    <div class="links">${S.rec?.kept && (done || S.role === 'solo') ? `<button class="link" id="seerec">${W.seeRecord}</button>` : ''}<button class="link" id="${gone() ? 'quit' : 'exit2'}">${W.leave}</button></div></section></div>`;
+    <div class="links"><button class="link" id="peek">${W.showCards}</button>${S.rec?.kept && (done || S.role === 'solo') ? `<button class="link" id="seerec">${W.seeRecord}</button>` : ''}<button class="link" id="${gone() ? 'quit' : 'exit2'}">${W.leave}</button></div></section></div>`;
 }
 
 // ---- 新手教學：劇本在 lesson.js，這裡負責聚光燈、說明框，以及只讓亮起的地方能點 ----
@@ -770,6 +786,9 @@ app.addEventListener('click', e => {
   if (b.id === 'quit') return leave();
   if (b.id === 'seerec') return openRecords(true);
   if (b.id === 'next') return submit({ t: 'next' });
+  if (b.id === 'peek') { peek = reveal = true; heap = null; Sound.play('deal'); render(); return $('#tally').focus({ preventScroll: true }); }
+  if (b.id === 'tally') { peek = false; render(); return $('#peek')?.focus({ preventScroll: true }); }
+  if (peek) { if (b.dataset.pile) { heap = heap === +b.dataset.pile ? null : +b.dataset.pile; Sound.play('pick'); render(); } return; }
   if (fx) { if (view.phase !== 'play') return; endFx(); render(); } // 直接動手就跳過對手的動畫
   quiet = view;
   if (b.id === 'undo') { Sound.play('undo'); sel = pend.card; pend = null; return render(); }
@@ -790,7 +809,7 @@ app.addEventListener('click', e => {
 // 其餘按鈕共用一般音效；進出房間是開門聲
 document.addEventListener('click', e => {
   const b = e.target.closest?.('button,input[type=radio]');
-  if (!b || b.matches('#sound,#deck,#undo,[data-card],[data-play],[data-pile]')) return;
+  if (!b || b.matches('#sound,#deck,#undo,#peek,[data-card],[data-play],[data-pile]')) return;
   Sound.play(b.matches('#create,#seek,#rematch,#joinlink,#resume,#solo,#goon,[value=yes]') ? 'open' : 'ui');
 });
 // 鍵盤操作：等同點按畫面上對應的位置
@@ -799,7 +818,7 @@ addEventListener('keydown', e => {
   if (e.target.closest?.('input') || (e.target.closest?.('button') && (e.key === 'Enter' || e.key === ' '))) return;
   const hit = s => { const el = app.querySelector(s); if (el && !el.disabled) { e.preventDefault(); el.click(); } };
   if (S.lesson && e.key === 'Enter' && $('#coach.on .main')) { e.preventDefault(); return $('#coach .main').click(); }
-  if (view.phase !== 'play') { if (e.key === 'Enter') hit('#next'); return; }
+  if (view.phase !== 'play') { if (e.key === 'Enter') hit(peek ? '#tally' : '#next'); else if (e.key === 'Escape' && peek) hit('#tally'); return; }
   if (/^[1-8]$/.test(e.key)) hit(`.hand .card:nth-child(${e.key})`);
   else if (e.key === 'ArrowUp') hit('button.lane.go');
   else if (e.key === 'ArrowDown' && !pend) hit('.pile.go');

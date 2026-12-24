@@ -286,6 +286,19 @@ fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3
   .hand .card.sel{transform:translateY(-14px);z-index:auto}
 }
 .hand .card:active{transform:translateY(-6px)}
+/* 結算亮牌：兩邊剩下的手牌各縮成一排，只留顏色和數字，把空間讓給牌桌 */
+.peeking{--hold:max(36px,calc(var(--ch)*.46));grid-template-rows:auto auto minmax(0,1fr) auto auto}
+.held-row{display:flex;justify-content:center;gap:4px}
+.held-row .card{--ch:var(--hold);--cw:min(calc(var(--hold)*.92),calc((100vw - 44px)/8));flex:none;display:grid;place-items:center}
+.held-row :is(.i,.art){display:none}
+.held-row .card .n{position:static;line-height:1;font-size:min(27px,calc(var(--cw)*.62))}.held-row .card .n.g{font-size:min(19px,calc(var(--cw)/2.4))}
+.reveal .card{animation:reveal .26s ease-out backwards}.reveal .card:nth-child(n+3){animation-delay:.05s}.reveal .card:nth-child(n+5){animation-delay:.1s}.reveal .card:nth-child(n+7){animation-delay:.15s}
+@keyframes reveal{from{transform:rotateY(90deg)}}
+.table.peeking .act p{color:var(--fog)}.table.peeking .act p small{display:block}
+.peeking .lane .card .n:not(.g){font-size:20px;line-height:19px}.peeking .lane .card .n.g{line-height:19px;top:1px}
+.pile.looked .card{box-shadow:var(--ring)}
+.heap{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}.heap>span{display:block}.heap .sw{display:grid;width:24px;height:24px;margin:0;border-radius:5px;font-size:15px;font-weight:var(--w8);line-height:1}
+.lane .heap{position:relative;width:100%;justify-content:center;margin:0;gap:2px}.lane .heap>span{width:min(30px,calc((100% - 6px)/3))}.lane .heap .sw{width:100%;height:clamp(19px,3.4dvh,30px);font-size:clamp(14px,2dvh,18px)}
 /* 英文的名字比較長，小手機上分數縮小一點，名字才放得下 */
 @media(max-width:375px){.bar:lang(en){gap:5px}.bar:lang(en) .you{margin-left:0;gap:5px}.bar:lang(en) .who{gap:5px}.bar:lang(en) b{font-size:19px;letter-spacing:-.02em}.bar:lang(en) button{width:40px}}
 @media(max-width:350px){.bar:lang(en) .who{font-size:13px}.bar,.bar .who,.bar .you{gap:5px}.bar .you{margin-left:0}.bar b{font-size:20px}.bar .rd{display:none}.act button{padding-inline:11px}}
@@ -297,6 +310,8 @@ fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3
   .bar{min-height:36px}.bar button{min-height:36px;position:relative}.bar button::after{content:"";position:absolute;inset:-4px 0}.act{min-height:44px}.act button{min-height:44px}.pile:not(.go) b{display:none}.pile b{position:absolute;bottom:8px}.cnt{bottom:8px}.table{gap:3px}.hand{padding-top:8px}
   .hand .art:not(.seal){top:20px}
   .hand .card{height:60px;--cw:74px}.hand .card.sel{transform:translateY(-5px)}.hand .card .n{font-size:28px;line-height:27px}.hand .card .i{left:auto;right:4px;top:4px}
+  .peeking{--hold:32px}.held-row .card{--cw:56px}.peeking .lane .pt{font-size:18px}
+  .peeking .slot:not(:last-of-type){flex-basis:28px}.lane .heap>span{width:min(28px,calc((100% - 8px)/4))}.peeking .act{min-height:50px}
   /* 手機橫放：檔案改成往右疊，分數放右側 */
   .lane,.lane.opp{flex-direction:row;justify-content:flex-start;align-items:center;padding:3px 40px 3px 6px}
   .lane .pt,.lane.opp .pt{left:auto;right:6px;top:calc(50% - 11px);bottom:auto}
@@ -376,7 +391,10 @@ dialog button:not(.main),.result button:not(.main){background:#ccd5ce;color:var(
   .playing{--ch:clamp(84px,15dvh,164px);--peek:32px;--cw:calc(var(--ch)*.78)}
   .table{max-width:1680px;grid-template:"board bar" auto "board log" minmax(0,1fr) "hand act" auto/minmax(0,1fr) clamp(270px,22vw,350px);gap:12px 18px;padding:14px 18px}
   .board{grid-area:board;gap:8px clamp(8px,1vw,16px)}
-  .hand{grid-area:hand}
+  .hand,.ours{grid-area:hand}.theirs{grid-area:theirs}
+  .peeking{--hold:calc(var(--ch)*.48);grid-template:"theirs bar" auto "board bar" auto "board log" minmax(0,1fr) "hand act" auto/minmax(0,1fr) clamp(270px,22vw,350px)}
+  .held-row{gap:clamp(6px,.8vw,12px)}.ours{align-self:end}.held-row .card{--cw:var(--hold)}
+  .peeking .lane .card .n:not(.g){font-size:26px;line-height:25px}.peeking .lane .card .n.g{line-height:25px}.peeking .act{min-height:128px}.lane .heap{padding-inline:8px}.lane .heap>span{width:min(34px,calc((100% - 6px)/3))}
   .lane{border-radius:12px;padding:8px 0 38px}.lane.opp{padding:38px 0 8px}
   .lane .pt{font-size:28px;line-height:28px;bottom:6px}.lane.opp .pt{top:6px}
   .card,.void{border-radius:9px}

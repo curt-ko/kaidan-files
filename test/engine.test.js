@@ -39,6 +39,12 @@ test('違規動作被擋下且不改變狀態', () => {
   for (const [who, a] of bad) assert.ok(E.act(s, who, a));
   assert.equal(JSON.stringify(s), before);
 });
+test('對手的手牌只在一局打完後才給，下一局又看不到', () => {
+  const s = E.newMatch(3);
+  while (s.phase === 'play') { for (const p of [0, 1]) assert.ok(!('oppCards' in E.view(s, p))); E.act(s, s.turn, E.idle(E.view(s, s.turn))); }
+  for (const p of [0, 1]) assert.deepEqual(E.view(s, p).oppCards, s.hands[1 - p]);
+  E.next(s); for (const p of [0, 1]) assert.ok(!('oppCards' in E.view(s, p)));
+});
 test('view 不洩漏對手手牌與牌庫', () => {
   const s = E.newMatch(3), v = E.view(s, 0), seen = JSON.stringify(v);
   assert.ok(!('hands' in v)); assert.equal(v.deck, 49); assert.equal(v.oppHand, 8);

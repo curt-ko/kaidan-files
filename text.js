@@ -189,6 +189,12 @@
     total: ['總分', 'Total'],
     preparing: ['準備中…', 'Getting ready…'],
     again: ['再來一場', 'Play again'],
+    showCards: ['亮牌', 'Show cards'],
+    backToScore: ['回到結算', 'Scores'],
+    shown: [w => `上排是${w}的牌`, w => `Top row: ${w}`],
+    pileTip: ['點棄置區可以看整疊', 'Tap a discard pile to open it'],
+    pileOpen: [p => `${p}棄置區，由先到後`, p => `${p}, oldest first`],
+    handLabel: [(w, cards) => `${w}剩下的牌：${cards}`, (w, cards) => `Cards left (${w}): ${cards}`],
     nextRound: ['開始下一局', 'Next round'],
 
     // 教學

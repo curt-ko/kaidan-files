@@ -91,7 +91,7 @@
     return null;
   }
 
-  // 給玩家 p 看的內容：不含對手手牌與牌庫順序
+  // 給玩家 p 看的內容：不含牌庫順序；對手的手牌打完這一局才給（結算時「亮牌」用）
   function view(s, p) {
     const o = 1 - p;
     return {
@@ -99,6 +99,7 @@
       deck: s.deck.length, hand: s.hands[p].slice(), oppHand: s.hands[o].length,
       exp: [s.exp[p], s.exp[o]], disc: s.disc, totals: [s.totals[p], s.totals[o]],
       last: s.last && { mine: s.last.p === p, card: s.last.card, to: s.last.to, draw: s.last.draw, got: s.last.got },
+      ...(s.phase === 'play' ? {} : { oppCards: s.hands[o].slice() }),
     };
   }
 
