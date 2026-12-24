@@ -252,6 +252,8 @@ fieldset label:has(:focus-visible){outline:3px solid var(--fog);outline-offset:3
 .scene{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);border-radius:5px;object-fit:cover}
 .cnt{position:absolute;right:calc(50% - var(--cw)/2 + 3px);bottom:29px;font-size:15px;background:var(--night);color:var(--fog);border-radius:5px;padding:2px 6px}
 .go{box-shadow:0 0 0 3px var(--fog);background:#4a6062}
+/* 用左右鍵挑棄牌時，只亮挑到的那一疊 */
+.marking .pile.go:not(.mark){box-shadow:none;background:none}.marking .pile.go:not(.mark) b{background:none;color:inherit}
 .go b,.tag{background:var(--fog);color:var(--ink);border-radius:5px;padding:0 7px}
 .tag{position:absolute;bottom:32px;font-size:14px;line-height:24px;font-weight:var(--w9);white-space:nowrap}
 .act{position:relative;display:flex;align-items:center;gap:8px;min-height:56px}
@@ -422,8 +424,8 @@ dialog button:not(.main),.result button:not(.main){background:#ccd5ce;color:var(
   kbd{font:inherit;font-weight:var(--w7);line-height:1;background:var(--night);color:var(--fog);border-radius:4px;padding:3px 7px}
   .act{grid-area:act;flex-wrap:wrap;align-content:end;gap:10px}
   .act p{flex:1 0 100%;font-size:21px}.act p small:not(.lost){display:none}
-  .act button{flex:1;min-height:58px;font-size:18px;white-space:nowrap}
-  .deck .num{font-size:36px}
+  .act button{flex:1 1 auto;min-height:58px;font-size:18px;white-space:nowrap}
+  .deck .num{font-size:36px;flex:none}
   .hand{padding-top:16px;gap:clamp(6px,.8vw,12px)}
   .hand .card{--cw:calc(var(--ch)*.86);margin:0;flex:0 1 var(--cw)}
   .hand .card .n{font-size:37px;line-height:38px}.hand .card .n.g{font-size:20px}.hand .card .i{left:9px;top:42px}
