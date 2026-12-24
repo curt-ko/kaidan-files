@@ -638,7 +638,7 @@ function table() {
       <button id="sound" aria-label="${W.sound}" aria-pressed="${Sound.on}" title="${Sound.on ? W.mute : W.unmute}">${Sound.on ? Icons.Volume : Icons.VolumeOff}<span class="lbl">${Sound.on ? W.soundIsOn : W.soundIsOff}</span></button><button id="help" aria-label="${W.rules}" title="${W.rules}">${Icons.BookOpen}<span class="lbl">${W.rules}</span></button><button id="exit" aria-label="${W.leave}" title="${W.leave}">${Icons.LogOut}<span class="lbl">${W.leave}</span></button></div>
     ${peek && v.oppCards ? held(who, v.oppCards, 'theirs') : ''}<div class="board">${five(c => lane(1, c))}${five(pile)}${five(c => lane(0, c))}</div>
     <aside class="log"><h2>${W.log}</h2>${moves.length ? `<ol>${moves.map(m => `<li class="k${E.colorOf(m.card)}"><span class="sw">${E.valueOf(m.card) || W.pactMark}</span><span>${moveText(m)}</span></li>`).join('')}</ol>` : `<p>${W.logEmpty}</p>`}
-      <p class="keys">${['<kbd>1</kbd>–<kbd>8</kbd>', '<kbd>↑</kbd>', '<kbd>↓</kbd>', '<kbd>Enter</kbd>', '<kbd>1</kbd>–<kbd>5</kbd>', '<kbd>Esc</kbd>'].map((k, i) => `<span>${k} ${W.keys[i]}</span>`).join(' ')}</p></aside>
+      <p class="keys">${['<kbd>1</kbd>–<kbd>8</kbd>', `<kbd>${W.space}</kbd>`, '<kbd>Shift</kbd>', '<kbd>Enter</kbd>', '<kbd>1</kbd>–<kbd>5</kbd>', '<kbd>Esc</kbd>'].map((k, i) => `<span>${k} ${W.keys[i]}</span>`).join(' ')}</p></aside>
     ${peek ? `<div class="act"><p>${heap === null ? (v.oppCards ? `${W.shown(who)}<small>${W.pileTip}</small>` : W.pileTip) : `${W.pileOpen(W.places[heap])}<span class="heap">${v.disc[heap].map(chip).join('')}</span>`}</p>
       <button class="deck" id="tally">${W.backToScore}</button></div>${held(W.you, v.hand, 'ours')}` : `<div class="act">${timed() && !left ? `<i id="time" hidden></i>` : ''}<p>${timed() && !left ? `<b id="secs" class="num" role="timer" hidden></b>` : ''}${msg}<small class="${linked ? '' : 'lost'}">${linked ? moveText(v.last) : Icons.WifiOff + W.lost}</small></p>
       ${pend && !sending ? `<button class="undo" id="undo">${Icons.Undo}${W.undo}</button>` : ''}
@@ -813,16 +813,28 @@ document.addEventListener('click', e => {
   Sound.play(b.matches('#create,#seek,#rematch,#joinlink,#resume,#solo,#goon,[value=yes]') ? 'open' : 'ui');
 });
 // 鍵盤操作：等同點按畫面上對應的位置
+const press = (e, s) => { const el = app.querySelector(s); if (el && !el.disabled) { e.preventDefault(); el.click(); } };
+const canKey = e => view && S && !e.metaKey && !e.ctrlKey && !e.altKey && !document.querySelector('dialog[open]') && !e.target.closest?.('input');
+// Shift 丟牌：單獨按一下、放開時才算；跟別的鍵或滑鼠一起按（截圖、切換焦點）不算
+let shift = false, spaced = false;
+addEventListener('keydown', e => { if (e.key !== 'Shift') shift = false; else if (!e.repeat) shift = !!canKey(e); }, true);
+for (const t of ['pointerdown', 'blur']) addEventListener(t, () => { shift = false; });
+addEventListener('keyup', e => {
+  if (e.key === ' ' && spaced) { spaced = false; e.preventDefault(); }
+  if (e.key !== 'Shift' || !shift) return;
+  shift = false;
+  if (canKey(e) && view.phase === 'play' && sel !== null && !pend) press(e, '.pile.go');
+});
 addEventListener('keydown', e => {
   if (!view || !S || e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return;
+  // 空白鍵放牌：剛用滑鼠點過的牌還有焦點，不能讓瀏覽器把空白鍵當成再點它一次；焦點在檔案或棄置區上則照一般按鈕
+  if (e.key === ' ' && canKey(e) && view.phase === 'play' && sel !== null && !pend && !e.target.closest?.('.lane,.pile')) { e.preventDefault(); spaced = true; return press(e, 'button.lane.go'); }
   if (e.target.closest?.('input') || (e.target.closest?.('button') && (e.key === 'Enter' || e.key === ' '))) return;
-  const hit = s => { const el = app.querySelector(s); if (el && !el.disabled) { e.preventDefault(); el.click(); } };
+  const hit = s => press(e, s);
   if (S.lesson && e.key === 'Enter' && $('#coach.on .main')) { e.preventDefault(); return $('#coach .main').click(); }
   if (view.phase !== 'play') { if (e.key === 'Enter') hit(peek ? '#tally' : '#next'); else if (e.key === 'Escape' && peek) hit('#tally'); return; }
   if (pend && /^[1-5]$/.test(e.key)) hit(`.pile.go[data-pile="${e.key - 1}"]`); // 出完牌要抽牌時，數字鍵拿棄置區
   else if (/^[1-8]$/.test(e.key)) hit(`.hand .card:nth-child(${e.key})`);
-  else if (e.key === 'ArrowUp') hit('button.lane.go');
-  else if (e.key === 'ArrowDown' && !pend) hit('.pile.go');
   else if (e.key === 'Enter') hit('#deck');
   else if (e.key === 'Escape') hit(pend ? '#undo' : '.hand .sel');
 });
