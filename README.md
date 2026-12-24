@@ -17,7 +17,7 @@ Gameplay is based on Lost Cities, designed by Reiner Knizia. This is an unoffici
 - **異常指數**：數字牌 1–10，數字越大，牌上的人影站得越近，7 開始看得到眼睛。
 - **懸賞協議**：加倍牌，每個地點 3 張，要在數字牌之前先放。
 
-**開始玩：<https://curt-ko.github.io/kaidan-files/>**
+**開始玩：<https://www.kaidan-files.com/>**
 
 ## 語言
 
@@ -27,7 +27,7 @@ Gameplay is based on Lost Cities, designed by Reiner Knizia. This is an unoffici
 
 ## 新手教學
 
-首頁最上方的「新手教學」按鈕；直接開 <https://curt-ko.github.io/kaidan-files/#learn> 也可以。這是一局排好的牌，每一步只有亮起的地方能點，依序學會出牌、抽牌、開檔成本、數字只能越放越大、撿棄置區、懸賞協議與計分。劇本在 `lesson.js`，不會動到原本存著的牌局。
+首頁最上方的「新手教學」按鈕；直接開 <https://www.kaidan-files.com/#learn> 也可以。這是一局排好的牌，每一步只有亮起的地方能點，依序學會出牌、抽牌、開檔成本、數字只能越放越大、撿棄置區、懸賞協議與計分。劇本在 `lesson.js`，不會動到原本存著的牌局。
 
 ## 跟電腦玩
 
@@ -60,7 +60,7 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 開兩個分頁，一邊用 `http://localhost:8765`，另一邊用 `http://127.0.0.1:8765`，再輸入房號加入。兩個網址要不同，否則會被當成同一位玩家。
 
-網站由 GitHub Pages 提供，推送到 `main` 後會自動更新。若要換地方放，必須是 https，瀏覽器才允許加密功能。
+網站由 GitHub Pages 提供，推送到 `main` 後會自動更新。網址寫在 `CNAME`，這個檔案不能刪。若要換地方放，必須是 https，瀏覽器才允許加密功能。
 
 ## 電腦鍵盤操作
 
