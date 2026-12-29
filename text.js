@@ -76,7 +76,7 @@
 
     // 對局紀錄
     records: ['對局紀錄', 'History'],
-    seeRecord: ['看紀錄', 'Match log'],
+    seeRecord: ['紀錄', 'Record'],
     recLead: [n => `每打完一局就會記，只存在這台裝置，留最近 ${n} 場。`, n => `Saved after every round, on this device only. The latest ${n} matches are kept.`],
     recEmpty: ['還沒有紀錄。打完一局，每一手都會記在這裡。', 'Nothing here yet. Finish a round and every move is kept here.'],
     recWin: ['贏', 'Won'],
@@ -105,7 +105,7 @@
     shareText: [c => `來玩《怪談檔案調查》，房號 ${c}`, c => `Play Kaidan Files with me. Room code ${c}`],
     // 分享遊戲或戰績到社群；不寫對手的名字，那是別人的
     tell: ['分享', 'Share'],
-    tellResult: ['分享戰績', 'Share'],
+    tellResult: ['分享戰績', 'Share result'],
     tellHead: ['分享到', 'Share to'],
     tellCopy: ['複製文字和連結', 'Copy text and link'],
     tellGame: ['《怪談檔案調查》雙人線上紙牌遊戲，免費，打開網頁就能玩。', 'Kaidan Files, a free two-player card game you can play in your browser.'],

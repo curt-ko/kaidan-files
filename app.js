@@ -706,12 +706,12 @@ function result() {
   const title = done ? (me === op ? W.tie : me > op ? W.win : W.lose(who)) : a === b ? W.roundTie(v.round) : W.roundLead(v.round, a > b, who, Math.abs(a - b));
   const row = (h, x, y, c = '') => `<tr class="${c}"><th scope="row">${h}</th><td>${x}</td><td>${y}</td></tr>`;
   const pts = (p, c) => v.exp[p][c].length ? signed(E.scoreRoute(v.exp[p][c])) : '–';
-  return `<div class="veil"><section class="result" role="dialog" aria-label="${W.scoring}"><h2>${title}</h2>
+  return `<div class="veil"><section class="result" role="dialog" aria-label="${W.scoring}"><div class="corner">${done ? `<button id="boast" aria-label="${W.tellResult}" title="${W.tellResult}">${Icons.Share}</button>` : ''}<button id="${gone() ? 'quit' : 'exit2'}" aria-label="${W.leave}" title="${W.leave}">${Icons.LogOut}</button></div><h2>${title}</h2>
     <table><thead><tr><th></th><th scope="col">${W.you}</th><th scope="col">${who}</th></tr></thead><tbody>
     ${W.places.map((p, c) => row(`<span class="sw k${c}">${Icons[Art.ICON[c]]}</span>${p}`, pts(0, c), pts(1, c))).join('')}
     ${v.rounds > 1 ? row(W.thisRound, signed(a), signed(b)) : ''}${row(W.total, signed(me), signed(op), 'sum')}</tbody></table>
     ${gone() ? `<p>${W.oppLeft}</p><button class="main" id="rematch">${W.nextOpp}</button>` : `<button class="main" id="next" ${sending ? 'disabled' : ''}>${sending ? W.preparing : done ? W.again : W.nextRound}</button>`}
-    <div class="links"><button class="link" id="peek">${W.showCards}</button>${S.rec?.kept && (done || S.role === 'solo') ? `<button class="link" id="seerec">${W.seeRecord}</button>` : ''}${done ? `<button class="link" id="boast">${W.tellResult}</button>` : ''}<button class="link" id="${gone() ? 'quit' : 'exit2'}">${W.leave}</button></div></section></div>`;
+    <div class="links"><button class="link" id="peek">${W.showCards}</button>${S.rec?.kept && (done || S.role === 'solo') ? `<button class="link" id="seerec">${W.seeRecord}</button>` : ''}</div></section></div>`;
 }
 
 // ---- 新手教學：劇本在 lesson.js，這裡負責聚光燈、說明框，以及只讓亮起的地方能點 ----

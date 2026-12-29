@@ -484,7 +484,11 @@ dialog button:not(.main),.result button:not(.main){background:#ccd5ce;color:var(
 
 /* ---- 新手教學 ---- */
 .links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 6px}.links .link{padding-inline:12px}
-@media(max-width:720px),(max-height:520px){.links{gap:0}.links .link{padding-inline:8px}}@media(max-width:350px){.links .link{padding-inline:6px}}
+/* 結算框右上角：分享戰績（整場結束才有）、離開；標題讓出位置 */
+.result .corner{position:absolute;grid-area:auto;top:18px;right:24px;display:flex;gap:8px}.corner button{width:44px;min-height:44px;padding:0}
+.corner+h2{padding-right:48px}.corner:has(#boast)+h2{padding-right:100px}
+@media(max-height:520px){.result .corner{right:20px;top:16px}}
+@media(max-width:350px){.links .link{padding-inline:8px}}
 /* 聚光燈：亮框以外用大陰影壓暗，本身不擋點擊 */
 #aim{position:fixed;z-index:4;display:none;pointer-events:none;border-radius:12px;box-shadow:0 0 0 3px var(--fog),0 0 0 200vmax #070d0fa6}
 #aim.on{display:block;transition:left .22s ease-out,top .22s ease-out,width .22s ease-out,height .22s ease-out}
