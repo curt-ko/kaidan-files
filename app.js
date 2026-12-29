@@ -35,7 +35,7 @@ const switcher = () => `<button class="lang" lang="${Lang.otherTag}" aria-label=
 // 首頁右上角：線上人數、對局紀錄、語言；等待室只有人數和語言
 const crowd = () => `<p id="crowd" class="crowd"></p>`;
 // 首頁左上是對局紀錄（線上人數放在隨機配對旁邊）；等待的畫面左上是線上人數
-const tools = (full = false) => `<div class="tools">${full ? `<button class="past" id="past">${Icons.History}${W.records}</button>` : crowd()}${switcher()}</div>`;
+const tools = (full = false) => `<div class="tools">${full ? `<button class="past" id="past">${Icons.History}${W.records}</button><button class="spread" id="spread">${Icons.Share}${W.tell}</button>` : crowd()}${switcher()}</div>`;
 function manual() {
   const [title, lead, cards, cardsText, turn, step1, step2, build, up, first, low, score, scoreText, cost, multiply, count, bonus, none, sum, ok] = W.book;
   const ex = (i, ids, cls = '') => `<div class="ex ${cls}" role="img" aria-label="${W.bookCards[i]}">${ids.map(id => card(id)).join('')}</div>`;
@@ -126,6 +126,7 @@ function home(code = '') {
   on('#create', () => enter({ role: 'host', code: Net.newCode(), id: Net.newId(), name: name(), rounds: +$('[name=r]:checked').value }));
   on('#seek', () => findMatch(+$('[name=r]:checked').value, name()));
   on('#past', () => openRecords());
+  on('#spread', () => tell(W.tellGame));
   on('#joinlink', () => joinRoom(code, name()));
   on('#nolink', () => { history.replaceState(null, '', location.pathname + location.search); home(); });
   on('#resume', () => { old.name = name(); enter(old); });
@@ -592,6 +593,35 @@ function openRecords(first = false) {
   el.showModal();
 }
 
+// 分享：手機開系統的分享選單（裡面有各個社群），其他裝置列出常用的社群。
+// 連結一律是首頁，不能用 location.href：網址裡的房號是連線的鑰匙
+const HOME = 'https://www.kaidan-files.com/';
+const SPOTS = [
+  ['Threads', (t, u) => `https://www.threads.com/intent/post?text=${t}&url=${u}`],
+  ['Facebook', (t, u) => `https://www.facebook.com/sharer/sharer.php?u=${u}`],
+  ['LINE', (t, u) => `https://social-plugins.line.me/lineit/share?url=${u}&text=${t}`],
+  ['X', (t, u) => `https://x.com/intent/post?text=${t}&url=${u}`],
+];
+function boast() {
+  const [me, op] = view.totals.map(E.sum), w = W.tellWho;
+  return W.tellDone(me === op ? 2 : me > op ? 0 : 1, S.role === 'solo' ? w.bot(W.levels[S.level].name) : S.random ? w.random : w.friend, signed(me), signed(op));
+}
+async function tell(text) {
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) {
+    try { return await navigator.share({ title: W.title, text, url: HOME }); } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const el = $('#tell'), t = encodeURIComponent(text), u = encodeURIComponent(HOME);
+  el.innerHTML = `<h2 id="tell-h" tabindex="-1" autofocus>${W.tellHead}</h2><p>${text}</p>
+    <div class="spots">${SPOTS.map(([n, f]) => `<a href="${f(t, u)}" target="_blank" rel="noopener noreferrer">${n}</a>`).join('')}</div>
+    <button id="tellcopy">${Icons.Copy}${W.tellCopy}</button><form method="dialog"><button class="main">${W.close}</button></form>`;
+  $('#tellcopy').onclick = async () => {
+    const b = $('#tellcopy'), was = b.innerHTML;
+    try { await navigator.clipboard.writeText(text + '\n' + HOME); b.innerHTML = W.recCopied; } catch { b.innerHTML = W.recCopyFailed; }
+    setTimeout(() => { b.innerHTML = was; }, 1800);
+  };
+  if (!el.open) el.showModal();
+}
+
 const sortHand = h => h.slice().sort((a, b) => a - b);
 const signed = n => (n < 0 ? '−' + -n : String(n));
 
@@ -681,7 +711,7 @@ function result() {
     ${W.places.map((p, c) => row(`<span class="sw k${c}">${Icons[Art.ICON[c]]}</span>${p}`, pts(0, c), pts(1, c))).join('')}
     ${v.rounds > 1 ? row(W.thisRound, signed(a), signed(b)) : ''}${row(W.total, signed(me), signed(op), 'sum')}</tbody></table>
     ${gone() ? `<p>${W.oppLeft}</p><button class="main" id="rematch">${W.nextOpp}</button>` : `<button class="main" id="next" ${sending ? 'disabled' : ''}>${sending ? W.preparing : done ? W.again : W.nextRound}</button>`}
-    <div class="links"><button class="link" id="peek">${W.showCards}</button>${S.rec?.kept && (done || S.role === 'solo') ? `<button class="link" id="seerec">${W.seeRecord}</button>` : ''}<button class="link" id="${gone() ? 'quit' : 'exit2'}">${W.leave}</button></div></section></div>`;
+    <div class="links"><button class="link" id="peek">${W.showCards}</button>${S.rec?.kept && (done || S.role === 'solo') ? `<button class="link" id="seerec">${W.seeRecord}</button>` : ''}${done ? `<button class="link" id="boast">${W.tellResult}</button>` : ''}<button class="link" id="${gone() ? 'quit' : 'exit2'}">${W.leave}</button></div></section></div>`;
 }
 
 // ---- 新手教學：劇本在 lesson.js，這裡負責聚光燈、說明框，以及只讓亮起的地方能點 ----
@@ -786,6 +816,7 @@ app.addEventListener('click', e => {
   if (b.id === 'rematch') return retry();
   if (b.id === 'quit') return leave();
   if (b.id === 'seerec') return openRecords(true);
+  if (b.id === 'boast') return tell(boast());
   if (b.id === 'next') return submit({ t: 'next' });
   if (b.id === 'peek') { peek = reveal = true; heap = null; Sound.play('deal'); render(); return $('#tally').focus({ preventScroll: true }); }
   if (b.id === 'tally') { peek = false; render(); return $('#peek')?.focus({ preventScroll: true }); }
