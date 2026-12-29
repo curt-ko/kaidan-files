@@ -129,6 +129,8 @@
     botFailed: ['電腦出牌出了問題，請重新整理', 'The computer got stuck. Please reload the page'],
     soundOn: ['音效已開啟', 'Sound is on'],
     soundOff: ['音效已關閉', 'Sound is off'],
+    countOff: ['這台裝置不列入流量統計', 'This device is no longer counted'],
+    countOn: ['這台裝置恢復列入流量統計', 'This device is counted again'],
     stillSending: ['上一步還在送出', 'Your last move is still being sent'],
     notYourTurn: ['還沒輪到你', 'It’s not your turn yet'],
     drawFirst: ['先抽一張牌，或按「收回」', 'Draw a card first, or tap Undo'],

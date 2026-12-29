@@ -260,7 +260,7 @@ function setView(v) {
   endFx(); endOwn(); peek = false; heap = null;
   fresh = was && v.phase === 'play' && was.round === v.round && was.hand.length
     ? v.hand.find(c => !was.hand.includes(c)) ?? null : null;
-  view = v; clearMove(); keepRecord(v);
+  view = v; clearMove(); keepRecord(v); Stats.game(S, v);
   const key = S.code + '/' + v.round;
   if (key !== movesKey || !v.last) { moves = []; movesKey = key; }
   if (v.last && moves[0]?.v !== v.v) { moves.unshift({ v: v.v, ...v.last }); moves.length = Math.min(moves.length, 12); }
@@ -873,4 +873,5 @@ function boot(typed = performance.getEntriesByType('navigation')[0]?.type === 'n
 }
 addEventListener('hashchange', () => { const c = Net.cleanCode(location.hash.slice(1)); if (c.length === 6 && (!S || S.code !== c)) { session++; net?.stop(); net = null; S = null; view = null; boot(true); } });
 boot();
+if (Stats.flipped !== null) toast(Stats.flipped ? W.countOff : W.countOn, 'ok');
 }
