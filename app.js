@@ -605,26 +605,17 @@ const SPOTS = [
 function boast() {
   const [me, op] = view.totals.map(E.sum), w = W.tellWho, a = signed(me), b = signed(op);
   const end = me === op ? 2 : me > op ? 0 : 1, who = S.role === 'solo' ? ['easy', 'normal', 'hard', 'hell'][S.level] : S.random ? 'random' : 'friend';
-  const line = W.tellEnd(end, S.role === 'solo' ? w.bot(W.levels[S.level].name) : w[who]);
-  tell(W.tellDone(line, a, b), [line, `${a} : ${b}`], `${HOME}s/${['win', 'lose', 'tie'][end]}-${who}${Lang.tag === 'en' ? '-en' : ''}`);
+  const foe = S.role === 'solo' ? w.bot(W.levels[S.level].name) : who === 'friend' && plain(S.opp) || w[who], line = W.tellEnd(end, foe);
+  tell(W.tellDone(line, a, b), [line, `${a} : ${b}`], `${HOME}s/${['win', 'lose', 'tie'][end]}-${who}${Lang.tag === 'en' ? '-en' : ''}`,
+    { exp: view.exp, names: [W.tellMe, foe], round: view.rounds > 1 ? W.round(view.round, view.rounds).replace(/<[^>]+>/g, '') : '' });
 }
-// 限動圖：底圖由 tools/build-story.js 產生，這裡只寫上中間兩行字
-async function story([small, big]) {
-  const img = new Image(); img.src = `img/story-${Lang.tag}.jpg`;
-  const fit = (g, text, weight, size) => { do g.font = `${weight} ${size}px Kaidan, sans-serif`; while (g.measureText(text).width > 900 && --size > 30); };
-  await Promise.all([img.decode(), document.fonts.load('700 60px Kaidan', small), document.fonts.load('900 60px Kaidan', big)]);
-  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 1080; c.height = 1920;
-  g.drawImage(img, 0, 0, 1080, 1920); g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = '#b1bcb6'; fit(g, small, 600, 60); g.fillText(small, 540, 935);
-  g.fillStyle = '#e8ede7'; fit(g, big, 800, /\d/.test(big) ? 170 : 104); g.fillText(big, 540, 1058);
-  return new Promise((ok, no) => c.toBlob(b => b ? ok(new File([b], 'kaidan-files.jpg', { type: 'image/jpeg' })) : no(), 'image/jpeg', .92));
-}
-function tell(text, lines = W.storyGame, link = HOME) {
+// board 是這一局的牌桌，畫進分享圖（poster.js）；從首頁分享時沒有
+function tell(text, lines = W.storyGame, link = HOME, board = null) {
   const el = $('#tell'), t = encodeURIComponent(text), u = encodeURIComponent(link), phone = matchMedia('(pointer:coarse)').matches;
-  el.innerHTML = `<h2 id="tell-h" tabindex="-1" autofocus>${W.tellHead}</h2><p>${text}</p>
+  el.innerHTML = `<h2 id="tell-h" tabindex="-1" autofocus>${W.tellHead}</h2><p>${esc(text)}</p>
     <div class="spots"><button id="igstory" disabled><i>${Icons.BrandInstagram}</i>${W.tellStory}</button>${SPOTS.map(([n, icon, f]) => `<a href="${f(t, u)}" target="_blank" rel="noopener noreferrer"><i>${Icons[icon]}</i>${n}</a>`).join('')}</div>
     <p class="said" role="status" hidden></p>
-    <div class="row"><button id="tellcopy">${Icons.Copy}${W.tellCopy}</button>${phone && navigator.share ? `<button id="tellmore">${Icons.Share}${W.tellMore}</button>` : ''}</div>
+    <div class="row"><button id="tellcopy">${Icons.Copy}${W.tellCopy}</button>${!board ? '' : `<button id="tellcard" disabled>${Icons.Image}${W.tellCard}</button>`}${phone && navigator.share ? `<button id="tellmore">${Icons.Share}${W.tellMore}</button>` : ''}</div>
     <form method="dialog"><button class="main">${W.close}</button></form>`;
   const say = m => { const p = el.querySelector('.said'); p.textContent = m; p.hidden = false; };
   const copy = () => navigator.clipboard.writeText(link);
@@ -635,19 +626,21 @@ function tell(text, lines = W.storyGame, link = HOME) {
   };
   if ($('#tellmore')) $('#tellmore').onclick = () => navigator.share({ title: W.title, text, url: link }).catch(() => {});
   // 圖要先做好：系統分享選單只能在按下去的當下打開，等圖做完才開會被擋
-  const ig = $('#igstory'); let file;
-  const make = () => story(lines).then(f => { file = f; }, () => { file = null; }).then(() => { ig.disabled = false; });
+  const ig = $('#igstory'), card = $('#tellcard'); let files;
+  const ready = on => { for (const b of [ig, card]) if (b) b.disabled = !on; };
+  const make = () => poster(lines, board).then(f => { files = f; }, () => { files = null; }).then(() => ready(true));
   make();
-  ig.onclick = () => {
-    if (!file) { say(W.storyFailed); ig.disabled = true; return make(); }
-    if (phone && navigator.canShare?.({ files: [file] })) {
-      copy().then(() => say(W.storyLink), () => {});
-      return navigator.share({ files: [file] }).catch(() => {});
-    }
+  // 手機開系統分享選單；App 內建的瀏覽器不能分享檔案，改成長按圖片儲存；電腦直接下載
+  const give = (n, extra, saved, after) => {
+    if (!files) { say(W.storyFailed); ready(false); return make(); }
+    const file = files[n];
+    if (phone && navigator.canShare?.({ files: [file] })) { after?.(); return navigator.share({ files: [file], ...extra }).catch(() => {}); }
     const src = URL.createObjectURL(file);
-    if (phone) { say(W.storyHold); if (!el.querySelector('.still')) { const i = new Image(); i.className = 'still'; i.src = src; i.alt = ''; el.querySelector('.said').after(i); } return; }
-    const a = document.createElement('a'); a.href = src; a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(src), 9000); say(W.storySaved);
+    if (phone) { say(W.storyHold); const i = el.querySelector('.still') || new Image(); i.className = 'still'; i.src = src; i.alt = ''; el.querySelector('.said').after(i); return; }
+    const a = document.createElement('a'); a.href = src; a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(src), 9000); say(saved);
   };
+  ig.onclick = () => give(0, {}, W.storySaved, () => copy().then(() => say(W.storyLink), () => {}));
+  if (card) card.onclick = () => give(1, { text: `${text} ${link}` }, W.cardSaved);
   if (!el.open) el.showModal();
 }
 

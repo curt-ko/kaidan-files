@@ -1,9 +1,10 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path');
 const code = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8'), T = require('../text.js');
 const part = code.slice(code.indexOf('const HOME ='), code.indexOf('const sortHand ='));
-test('分享：連結是寫死的，不會帶到房號、網址列或對手名字', () => {
+test('分享：連結是寫死的，不會帶到房號、網址列；名字只在跟朋友玩時寫，畫面上有跳脫', () => {
   assert.match(part, /const HOME = 'https:\/\/www\.kaidan-files\.com\/'/);
-  for (const bad of ['location', 'S.code', 'oppName', 'esc(']) assert.ok(!part.replace(/\/\/.*$/gm, '').includes(bad), bad);
+  for (const bad of ['location', 'S.code', 'oppName']) assert.ok(!part.replace(/\/\/.*$/gm, '').includes(bad), bad);
+  assert.equal(part.split('S.opp').length, 2); assert.ok(part.includes("who === 'friend' && plain(S.opp)")); assert.ok(part.includes('<p>${esc(text)}</p>'));
 });
 test('分享：贏、輸、平手的句子都對', () => {
   const [zh, en] = T.PAIRS.tellDone, [ze, ee] = T.PAIRS.tellEnd, who = T.PAIRS.tellWho;
@@ -12,7 +13,7 @@ test('分享：贏、輸、平手的句子都對', () => {
   assert.match(zh(ze(2, who[0].friend), '9', '9'), /跟朋友打平，9 比 9/);
 });
 test('分享：每種語言都有限動底圖，也都有平台圖示', () => {
-  for (const t of T.TAGS) assert.ok(fs.existsSync(path.join(__dirname, `../img/story-${t}.jpg`)), t);
+  for (const t of T.TAGS) for (const k of ['story', 'board']) assert.ok(fs.existsSync(path.join(__dirname, `../img/${k}-${t}.jpg`)), k + t);
   const icons = fs.readFileSync(path.join(__dirname, '../icons.js'), 'utf8');
   for (const [, n] of part.matchAll(/'(Brand\w+)'/g)) assert.ok(icons.includes(`"${n}"`), n);
 });

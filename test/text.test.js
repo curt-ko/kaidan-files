@@ -18,10 +18,10 @@ test('文字：教學每一句都有兩種語言，數字一致', () => {
   for (const [zh, en] of L.SUMS[0].map((x, i) => [x, L.SUMS[1][i]])) assert.equal(nums(en), nums(zh));
 });
 test('文字：程式用到的都有，沒有多餘的，程式裡也沒有寫死中文', () => {
-  const code = read('app.js') + read('art.js'), used = new Set([...code.matchAll(/\bW\.(\w+)/g)].map(m => m[1]));
+  const code = read('app.js') + read('art.js') + read('poster.js'), used = new Set([...code.matchAll(/\bW\.(\w+)/g)].map(m => m[1]));
   for (const k of used) assert.ok(k in T.PAIRS, k);
   assert.deepEqual(Object.keys(T.PAIRS).filter(k => !used.has(k) && !code.includes('PAIRS.' + k)), []);
-  for (const f of ['app.js', 'art.js', 'engine.js', 'bot.js', 'net.js', 'lobby.js', 'record.js']) assert.doesNotMatch(read(f).replace(/\/\*.*?\*\//g, ''), CJK, f);
+  for (const f of ['app.js', 'art.js', 'poster.js', 'engine.js', 'bot.js', 'net.js', 'lobby.js', 'record.js']) assert.doesNotMatch(read(f).replace(/\/\*.*?\*\//g, ''), CJK, f);
 });
 test('文字：代號沒有重複，不會互相蓋掉', () => {
   const keys = [...read('text.js').matchAll(/^    (\w+): /gm)].map(m => m[1]);
