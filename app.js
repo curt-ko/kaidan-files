@@ -593,31 +593,60 @@ function openRecords(first = false) {
   el.showModal();
 }
 
-// 分享：手機開系統的分享選單（裡面有各個社群），其他裝置列出常用的社群。
-// 連結一律是首頁，不能用 location.href：網址裡的房號是連線的鑰匙
+// 分享到社群。遊戲用首頁，戰績用 s/ 底下各種結果的網址（有自己的縮圖，見 tools/build-results.js）。
+// 不能用 location.href：網址裡的房號是連線的鑰匙
 const HOME = 'https://www.kaidan-files.com/';
 const SPOTS = [
-  ['Threads', (t, u) => `https://www.threads.com/intent/post?text=${t}&url=${u}`],
-  ['Facebook', (t, u) => `https://www.facebook.com/sharer/sharer.php?u=${u}`],
-  ['LINE', (t, u) => `https://social-plugins.line.me/lineit/share?url=${u}&text=${t}`],
-  ['X', (t, u) => `https://x.com/intent/post?text=${t}&url=${u}`],
+  ['Threads', 'BrandThreads', (t, u) => `https://www.threads.com/intent/post?text=${t}&url=${u}`],
+  ['LINE', 'BrandLine', (t, u) => `https://social-plugins.line.me/lineit/share?url=${u}&text=${t}`],
+  ['Facebook', 'BrandFacebook', (t, u) => `https://www.facebook.com/sharer/sharer.php?u=${u}`],
+  ['X', 'BrandX', (t, u) => `https://x.com/intent/post?text=${t}&url=${u}`],
 ];
 function boast() {
-  const [me, op] = view.totals.map(E.sum), w = W.tellWho;
-  return W.tellDone(me === op ? 2 : me > op ? 0 : 1, S.role === 'solo' ? w.bot(W.levels[S.level].name) : S.random ? w.random : w.friend, signed(me), signed(op));
+  const [me, op] = view.totals.map(E.sum), w = W.tellWho, a = signed(me), b = signed(op);
+  const end = me === op ? 2 : me > op ? 0 : 1, who = S.role === 'solo' ? ['easy', 'normal', 'hard', 'hell'][S.level] : S.random ? 'random' : 'friend';
+  const line = W.tellEnd(end, S.role === 'solo' ? w.bot(W.levels[S.level].name) : w[who]);
+  tell(W.tellDone(line, a, b), [line, `${a} : ${b}`], `${HOME}s/${['win', 'lose', 'tie'][end]}-${who}${Lang.tag === 'en' ? '-en' : ''}`);
 }
-async function tell(text) {
-  if (navigator.share && matchMedia('(pointer:coarse)').matches) {
-    try { return await navigator.share({ title: W.title, text, url: HOME }); } catch (e) { if (e.name === 'AbortError') return; }
-  }
-  const el = $('#tell'), t = encodeURIComponent(text), u = encodeURIComponent(HOME);
+// 限動圖：底圖由 tools/build-story.js 產生，這裡只寫上中間兩行字
+async function story([small, big]) {
+  const img = new Image(); img.src = `img/story-${Lang.tag}.jpg`;
+  const fit = (g, text, weight, size) => { do g.font = `${weight} ${size}px Kaidan, sans-serif`; while (g.measureText(text).width > 900 && --size > 30); };
+  await Promise.all([img.decode(), document.fonts.load('700 60px Kaidan', small), document.fonts.load('900 60px Kaidan', big)]);
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 1080; c.height = 1920;
+  g.drawImage(img, 0, 0, 1080, 1920); g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#b1bcb6'; fit(g, small, 600, 60); g.fillText(small, 540, 935);
+  g.fillStyle = '#e8ede7'; fit(g, big, 800, /\d/.test(big) ? 170 : 104); g.fillText(big, 540, 1058);
+  return new Promise((ok, no) => c.toBlob(b => b ? ok(new File([b], 'kaidan-files.jpg', { type: 'image/jpeg' })) : no(), 'image/jpeg', .92));
+}
+function tell(text, lines = W.storyGame, link = HOME) {
+  const el = $('#tell'), t = encodeURIComponent(text), u = encodeURIComponent(link), phone = matchMedia('(pointer:coarse)').matches;
   el.innerHTML = `<h2 id="tell-h" tabindex="-1" autofocus>${W.tellHead}</h2><p>${text}</p>
-    <div class="spots">${SPOTS.map(([n, f]) => `<a href="${f(t, u)}" target="_blank" rel="noopener noreferrer">${n}</a>`).join('')}</div>
-    <button id="tellcopy">${Icons.Copy}${W.tellCopy}</button><form method="dialog"><button class="main">${W.close}</button></form>`;
+    <div class="spots"><button id="igstory" disabled><i>${Icons.BrandInstagram}</i>${W.tellStory}</button>${SPOTS.map(([n, icon, f]) => `<a href="${f(t, u)}" target="_blank" rel="noopener noreferrer"><i>${Icons[icon]}</i>${n}</a>`).join('')}</div>
+    <p class="said" role="status" hidden></p>
+    <div class="row"><button id="tellcopy">${Icons.Copy}${W.tellCopy}</button>${phone && navigator.share ? `<button id="tellmore">${Icons.Share}${W.tellMore}</button>` : ''}</div>
+    <form method="dialog"><button class="main">${W.close}</button></form>`;
+  const say = m => { const p = el.querySelector('.said'); p.textContent = m; p.hidden = false; };
+  const copy = () => navigator.clipboard.writeText(link);
   $('#tellcopy').onclick = async () => {
     const b = $('#tellcopy'), was = b.innerHTML;
-    try { await navigator.clipboard.writeText(text + '\n' + HOME); b.innerHTML = W.recCopied; } catch { b.innerHTML = W.recCopyFailed; }
+    try { await copy(); b.innerHTML = W.recCopied; } catch { b.innerHTML = W.recCopyFailed; }
     setTimeout(() => { b.innerHTML = was; }, 1800);
+  };
+  if ($('#tellmore')) $('#tellmore').onclick = () => navigator.share({ title: W.title, text, url: link }).catch(() => {});
+  // 圖要先做好：系統分享選單只能在按下去的當下打開，等圖做完才開會被擋
+  const ig = $('#igstory'); let file;
+  const make = () => story(lines).then(f => { file = f; }, () => { file = null; }).then(() => { ig.disabled = false; });
+  make();
+  ig.onclick = () => {
+    if (!file) { say(W.storyFailed); ig.disabled = true; return make(); }
+    if (phone && navigator.canShare?.({ files: [file] })) {
+      copy().then(() => say(W.storyLink), () => {});
+      return navigator.share({ files: [file] }).catch(() => {});
+    }
+    const src = URL.createObjectURL(file);
+    if (phone) { say(W.storyHold); if (!el.querySelector('.still')) { const i = new Image(); i.className = 'still'; i.src = src; i.alt = ''; el.querySelector('.said').after(i); } return; }
+    const a = document.createElement('a'); a.href = src; a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(src), 9000); say(W.storySaved);
   };
   if (!el.open) el.showModal();
 }
@@ -816,7 +845,7 @@ app.addEventListener('click', e => {
   if (b.id === 'rematch') return retry();
   if (b.id === 'quit') return leave();
   if (b.id === 'seerec') return openRecords(true);
-  if (b.id === 'boast') return tell(boast());
+  if (b.id === 'boast') return boast();
   if (b.id === 'next') return submit({ t: 'next' });
   if (b.id === 'peek') { peek = reveal = true; heap = null; Sound.play('deal'); render(); return $('#tally').focus({ preventScroll: true }); }
   if (b.id === 'tally') { peek = false; render(); return $('#peek')?.focus({ preventScroll: true }); }

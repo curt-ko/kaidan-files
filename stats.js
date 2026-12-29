@@ -25,7 +25,8 @@
     try { navigator.sendBeacon(u); } catch {}
   }
   // 從哪個網站來的，只留網域
-  const from = () => { try { const h = new URL(document.referrer).hostname; return h.endsWith('kaidan-files.com') ? '' : h; } catch { return ''; } };
+  // 從分享戰績的網址（s/）進來時會先轉到首頁，真正的來源由那一頁記在 kaidan.from
+  const from = () => { try { let h = new URL(document.referrer).hostname; if (h.endsWith('kaidan-files.com')) { h = sessionStorage.getItem('kaidan.from') || ''; sessionStorage.removeItem('kaidan.from'); } return h.endsWith('kaidan-files.com') ? '' : h; } catch { return ''; } };
   function visit() { send({ p: '/', t: '怪談檔案調查', r: from(), s: screen.width }); }
   if (document.visibilityState === 'visible') visit();
   else document.addEventListener('visibilitychange', function f() { if (document.visibilityState === 'visible') { document.removeEventListener('visibilitychange', f); visit(); } });
