@@ -96,6 +96,8 @@ python3 -m http.server 8765 --bind 127.0.0.1
 | `img/` | 首頁背景、貼上玻璃的手、五個地點與牌背都用 Gemini 生成，再裁切、調色、壓縮 |
 | `img/share.jpg` | 分享到社群時的縮圖，由 `tools/build-share.js` 產生；換圖時把 `index.html` 裡 `og:image` 的 `?v=` 往上加 |
 | `stats.js` | 流量統計：只送來訪、開始、打完的次數給 [GoatCounter](https://www.goatcounter.com/)，不用 cookie，不送房號、名字與牌局內容；開一次 `/#nocount` 就不計入這台裝置，再開一次恢復 |
+| `stats.html` | 流量統計頁（`/stats.html`，不會從遊戲連過去）：來訪、各玩法開始與打完的場數、來源、地區、裝置 |
+| `tools/fetch-stats.mjs`、`.github/workflows/stats.yml` | 每小時把 GoatCounter 的公開統計整理成 `stats.json`，存到 `stats-data` 分支給 `stats.html` 讀；GoatCounter 後台要維持公開（Settings → Dashboard viewable by → Anyone） |
 | `sound.js` | 所有音效，即時合成，沒有音檔 |
 | `icons.js` | 遊戲用到的圖示，由 `tools/build-icons.mjs` 產生 |
 | `app.js` | 畫面與對局流程 |

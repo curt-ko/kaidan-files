@@ -1,0 +1,26 @@
+# 每小時把公開的流量統計整理成 stats.json，存到 stats-data 分支，給 stats.html 讀。不需要任何密碼
+name: 更新流量統計
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: stats
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: 準備 stats-data 分支
+        run: |
+          if git fetch --depth=1 origin stats-data; then git worktree add -B stats-data out FETCH_HEAD
+          else git worktree add --orphan -b stats-data out; fi
+      - run: node tools/fetch-stats.mjs out/stats.json
+      - name: 有變動才存
+        run: |
+          git -C out add stats.json
+          git -C out diff --cached --quiet && exit 0
+          git -C out -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'Update stats'
+          git push origin stats-data
