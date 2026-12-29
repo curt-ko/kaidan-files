@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs';
 import * as lib from '@master/icons';
 
 const names = ['ArrowRight', 'Train', 'Hospital', 'RadioReceiver', 'TreePine', 'FilmReel', 'BookOpen', 'LogOut', 'Undo', 'Layers',
-  'Share', 'Copy', 'WifiOff', 'Volume', 'VolumeOff', 'Globe', 'History', 'Image',
+  'Share', 'Copy', 'WifiOff', 'Volume', 'VolumeOff', 'Globe', 'History', 'Download',
   'BrandInstagram', 'BrandThreads', 'BrandLine', 'BrandFacebook', 'BrandX'];
 const out = {};
 for (const n of names) {

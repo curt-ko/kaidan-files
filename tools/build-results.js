@@ -2,7 +2,7 @@
 // 社群平台照網址抓縮圖，網站又沒有伺服器能即時算圖，所以先全部做好；分數組合太多，只寫在貼文和限動圖裡。
 // 玩家點進來會直接到首頁。改了圖就把 V 往上加，平台才會重抓。用法：node tools/build-results.js（需要 Playwright）
 const fs = require('fs'), path = require('path'), http = require('http');
-const root = path.join(__dirname, '..'), T = require('../text.js'), SITE = 'https://www.kaidan-files.com/', V = 1;
+const root = path.join(__dirname, '..'), T = require('../text.js'), SITE = 'https://www.kaidan-files.com/', V = 2;
 const ENDS = ['win', 'lose', 'tie'], LEVELS = ['easy', 'normal', 'hard', 'hell'], WHO = [...LEVELS, 'friend', 'random'];
 const TYPE = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', webp: 'image/webp', woff2: 'font/woff2' };
 const list = T.TAGS.flatMap((tag, l) => ENDS.flatMap((end, e) => WHO.map(who => {
@@ -40,7 +40,7 @@ const page = r => {
 const CSS = `#share{position:fixed;inset:0;z-index:999;overflow:hidden;background:#0f191c;color:#e8ede7}
   #share .bg{position:absolute;width:1320px;max-width:none;height:auto;left:-66px;top:-86px}
   #share .dim{position:absolute;inset:200px 0 0;background:linear-gradient(#0f191c00,#0f191ce6 48%,#0f191c)}
-  #share .fan{display:block;position:absolute;--ch:186px;--cw:138px;width:440px;height:216px;left:380px;top:132px;margin:0}
+  #share .five{position:absolute;inset:262px 0 auto;display:flex;justify-content:center;gap:14px}#share .five span{display:grid;place-items:center;width:104px;height:104px;border-radius:20px;background:var(--c);color:var(--t)}#share .five svg{width:66px;height:66px}
   #share b{position:absolute;inset:386px 0 auto;text-align:center;line-height:100px;font-weight:800;white-space:nowrap}
   #share .mark{position:absolute;left:430px;width:340px;top:520px;color:#b1bcb6}#share .mark svg{display:block;width:100%;height:auto}`;
 module.exports = { list, page };
@@ -58,7 +58,7 @@ if (require.main === module) {
     await p.goto(`http://127.0.0.1:${server.address().port}/`); await p.waitForSelector('.fan .card');
     await p.evaluate(css => {
       document.head.insertAdjacentHTML('beforeend', `<style>${css}</style>`);
-      document.body.insertAdjacentHTML('beforeend', `<div id="share"><img class="bg" src="img/hall.webp"><div class="dim"></div>${document.querySelector('.fan').outerHTML}<b></b><div class="mark"></div></div>`);
+      document.body.insertAdjacentHTML('beforeend', `<div id="share"><img class="bg" src="img/hall.webp"><div class="dim"></div><div class="five">${Art.ICON.map((n, c) => `<span class="k${c}">${Icons[n]}</span>`).join('')}</div><b></b><div class="mark"></div></div>`);
       return document.querySelector('#share .bg').decode();
     }, CSS);
     for (const r of list) {

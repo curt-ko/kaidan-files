@@ -1,28 +1,19 @@
 // 分享用的圖：限動圖（1080×1920）和戰績圖（1080×1350，從限動圖裁下來）。底圖由 tools/build-story.js 產生。
 // 首頁分享用 img/story-*，只寫兩行字；戰績用 img/board-*，中間畫上這一局打完的牌桌。
 {
-const NIGHT = '#0f191c', FOG = '#e8ede7', SOFT = '#b1bcb6', RED = '#e5484d';
-// 牌桌：五個地點各一排，自己在左、對手在右，跟上面的比分同方向；中間是地點圖示和兩邊的分數
-const EDGE = 44, SIDE = 396, TOP = 664, H = 142, W1 = 111, GAP = 9, CX = 540; // SIDE 每邊的寬；H、W1 整張牌的高與寬，跟遊戲同比例
-const xml = n => new XMLSerializer().serializeToString(n);
+const FOG = '#e8ede7', SOFT = '#b1bcb6', RED = '#e5484d';
+// 戰績的排法跟結算表一樣：五個地點各一列，自己在左、對手在右，中間是地點和兩邊的分數；牌是純色的數字牌，不放插畫
+const EDGE = 44, SIDE = 360, TOP = 672, ROW = 146, CX = 540;
 const load = src => { const i = new Image(); i.src = src; return i.decode().then(() => i); };
 // 牌面沿用遊戲裡的向量圖，整桌組成一張 SVG 再畫上去；數字用遊戲字體，由 write() 寫
-// 牌像手牌一樣橫向攤開，每張都露出左邊的數字；地點圖示只放中間（marks），牌上不重複
-function cards(list, marks) {
-  const probe = document.body.appendChild(document.createElement('div')), box = document.createElement('template');
-  const css = [0, 1, 2, 3, 4].map(c => { probe.className = 'k' + c; const s = getComputedStyle(probe); return `.k${c}{${['c', 't', 'd', 'e', 'l'].map(v => `--${v}:${s.getPropertyValue('--' + v)}`).join(';')}}`; }).join('');
+// 五個地點的顏色與圖示都取自遊戲本身
+function places() {
+  const probe = document.body.appendChild(document.createElement('div'));
+  const all = Art.ICON.map((name, c) => { probe.className = 'k' + c; const s = getComputedStyle(probe); return { back: s.getPropertyValue('--c').trim(), ink: s.getPropertyValue('--t').trim(), icon: Icons[name] }; });
   probe.remove();
-  const set = (el, o) => { for (const k in o) el.setAttribute(k, o[k]); return xml(el); };
-  const icon = (c, x, y, size) => { box.innerHTML = Icons[Art.ICON[c]]; return `<g style="color:var(--t)">${set(box.content.firstElementChild, { x, y, width: size, height: size })}</g>`; };
-  const one = ({ id, x, y }, i) => {
-    box.innerHTML = Art.face(id); const c = Engine.colorOf(id);
-    const r = `x="${x}" y="${y}" width="${W1}" height="${H}" rx="11"`;
-    return `<clipPath id="card${i}"><rect ${r}/></clipPath><g class="k${c}"><g clip-path="url(#card${i})"><rect ${r} style="fill:var(--c)"/>${set(box.content.querySelector('.art'), { x, y, width: W1, height: H })}</g><rect ${r} fill="none" stroke="${NIGHT}" stroke-width="4"/></g>`;
-  };
-  const mark = (y, c) => `<g class="k${c}"><rect x="${CX - 25}" y="${y - 25}" width="50" height="50" rx="11" style="fill:var(--c)"/>${icon(c, CX - 17, y - 17, 34)}</g>`;
-  const defs = document.querySelector('#place0').closest('defs');
-  return load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920"><style>${css}</style>${xml(defs)}${list.map(one).join('')}${marks.map(mark).join('')}</svg>`));
+  return Promise.all(all.map(async p => ({ ...p, icon: await load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(p.icon.replace(' color="currentColor"', ` color="${p.ink}"`).replace(/width="\d+" height="\d+"/, 'width="72" height="72"'))) })));
 }
+function block(g, color, x, y, w, h, r) { g.fillStyle = color; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); g.fill(); }
 // 寫一行字，太寬就縮小；縮到最小還放不下才截斷
 function write(g, text, x, y, size, { weight = 700, color = FOG, align = 'center', wide = 960, min = 26 } = {}) {
   g.textAlign = align; g.fillStyle = color;
@@ -33,34 +24,32 @@ function write(g, text, x, y, size, { weight = 700, color = FOG, align = 'center
   g.fillText(text, x + (align === 'left' ? l : align === 'right' ? -e : (l - e) / 2), y);
 }
 async function drawBoard(g, { exp, names, round }) {
-  const list = [], rows = [0, 1, 2, 3, 4].map(c => TOP + c * (H + GAP));
-  exp.forEach((side, p) => side.forEach((route, c) => {
-    const x0 = p ? 1080 - EDGE - SIDE : EDGE, y = rows[c], step = Math.min(64, (SIDE - W1) / Math.max(1, route.length - 1));
-    const wide = route.length ? step * (route.length - 1) + W1 : 0, x = p ? x0 + SIDE - wide : x0; // 兩邊都靠外側對齊，中間留給分數
-    g.fillStyle = '#20313499'; g.beginPath(); g.roundRect ? g.roundRect(x0, y, SIDE, H, 11) : g.rect(x0, y, SIDE, H); g.fill();
-    route.forEach((id, i) => list.push({ id, x: x + i * step, y, w: i === route.length - 1 ? W1 : step, end: i === route.length - 1 }));
-  }));
-  g.drawImage(await cards(list, rows.map(y => y + H / 2)), 0, 0, 1080, 1920);
-  for (const { id, x, y, w, end } of list) {
-    const v = Engine.valueOf(id), color = [1, 3].includes(Engine.colorOf(id)) ? NIGHT : FOG, o = { weight: 800, color, align: 'left', wide: w - 13, min: 10 };
-    if (v) write(g, String(v), x + 9, y + 34, 58, o);
-    else if (Lang.at) write(g, W.pactFace, x + 9, y + 34, 34, o);
-    else [...W.pactFace].forEach((t, i) => write(g, t, x + 9, y + 24 + i * 38, 37, { ...o, weight: 700 }));
-    if (!v && end) { // 懸賞牌的印章
-      const sw = 78, sh = 44, sx = x + W1 - sw - 9, sy = y + H - sh - 10; g.fillStyle = '#f7f1e3'; g.strokeStyle = '#140b0b'; g.lineWidth = 3;
-      g.fillRect(sx, sy, sw, sh); g.strokeRect(sx, sy, sw, sh); write(g, W.pactSeal, sx + sw / 2, sy + sh / 2 + 1, 30, { weight: 800, color: '#c3202c', wide: sw - 10 });
-    }
-  }
-  exp.forEach((side, p) => side.forEach((r, c) => {
-    const n = r.length ? Engine.scoreRoute(r) : null;
-    write(g, n === null ? '–' : n < 0 ? '−' + -n : String(n), CX + (p ? 63 : -63), rows[c] + H / 2 + 1, 36, { weight: 800, color: n === null ? SOFT : n < 0 ? RED : FOG, wide: 60, min: 20 });
-  }));
-  write(g, names[0], EDGE, TOP - 32, 40, { align: 'left', wide: 370 });
-  write(g, names[1], 1080 - EDGE, TOP - 32, 40, { align: 'right', wide: 370 });
-  if (round) write(g, round, CX, TOP - 32, 32, { weight: 600, color: SOFT, wide: 220 });
+  const look = await places();
+  look.forEach((k, c) => {
+    const mid = TOP + ROW * c + ROW / 2;
+    g.fillStyle = '#667d7b66'; g.fillRect(EDGE, TOP + ROW * c, 1080 - EDGE * 2, 2);
+    block(g, k.back, CX - 29, mid - 49, 58, 58, 12); g.drawImage(k.icon, CX - 20, mid - 40, 40, 40);
+    write(g, W.places[c], CX, mid + 36, 25, { weight: 600, color: SOFT, wide: 112, min: 16 });
+    exp.forEach((side, p) => {
+      const r = side[c], n = r.length ? Engine.scoreRoute(r) : null;
+      write(g, n === null ? '–' : n < 0 ? '−' + -n : String(n), CX + (p ? 92 : -92), mid - 1, 42, { weight: 800, color: n === null ? SOFT : n < 0 ? RED : FOG, wide: 68, min: 20 });
+      // 七張以上排成兩行，數字才不會變小
+      const gap = 7, per = r.length > 6 ? 7 : r.length, two = r.length > 6, w = Math.min(66, (SIDE - gap * (per - 1)) / per), h = two ? 56 : 80;
+      r.forEach((id, i) => {
+        const line = Math.floor(i / per), inLine = Math.min(per, r.length - line * per), wide = inLine * (w + gap) - gap;
+        const x = (p ? 1080 - EDGE - wide : EDGE) + (i % per) * (w + gap), y = two ? mid - h - 3 + line * (h + 6) : mid - h / 2;
+        block(g, k.back, x, y, w, h, 10);
+        const v = Engine.valueOf(id); write(g, String(v || W.pactMark), x + w / 2, y + h / 2 + 1, (two ? 36 : 48) - (v ? 0 : two ? 4 : 6), { weight: 800, color: k.ink, wide: w - 5, min: 20 });
+      });
+    });
+  });
+  g.fillStyle = '#667d7b66'; g.fillRect(EDGE, TOP + ROW * 5, 1080 - EDGE * 2, 2);
+  write(g, names[0], EDGE, TOP - 34, 40, { align: 'left', wide: 370 });
+  write(g, names[1], 1080 - EDGE, TOP - 34, 40, { align: 'right', wide: 370 });
+  if (round) write(g, round, CX, TOP - 34, 32, { weight: 600, color: SOFT, wide: 220 });
 }
 async function poster([small, big], board) {
-  const words = small + big + (board ? board.names.join('') + W.pactFace + W.pactSeal : '') + '0123456789−–';
+  const words = small + big + (board ? board.names.join('') + W.places.join('') + W.pactMark : '') + '0123456789−–';
   const [base] = await Promise.all([load(`img/${board ? 'board' : 'story'}-${Lang.tag}.jpg?v=1`), document.fonts.load('700 40px Kaidan', words)]);
   const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 1080; c.height = 1920;
   g.drawImage(base, 0, 0, 1080, 1920); g.textBaseline = 'middle';

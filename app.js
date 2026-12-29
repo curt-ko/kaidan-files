@@ -615,7 +615,7 @@ function tell(text, lines = W.storyGame, link = HOME, board = null) {
   el.innerHTML = `<h2 id="tell-h" tabindex="-1" autofocus>${W.tellHead}</h2><p>${esc(text)}</p>
     <div class="spots"><button id="igstory" disabled><i>${Icons.BrandInstagram}</i>${W.tellStory}</button>${SPOTS.map(([n, icon, f]) => `<a href="${f(t, u)}" target="_blank" rel="noopener noreferrer"><i>${Icons[icon]}</i>${n}</a>`).join('')}</div>
     <p class="said" role="status" hidden></p>
-    <div class="row"><button id="tellcopy">${Icons.Copy}${W.tellCopy}</button>${!board ? '' : `<button id="tellcard" disabled>${Icons.Image}${W.tellCard}</button>`}${phone && navigator.share ? `<button id="tellmore">${Icons.Share}${W.tellMore}</button>` : ''}</div>
+    <div class="row"><button id="tellcopy">${Icons.Copy}${W.tellCopy}</button>${phone && navigator.share ? `<button id="tellmore">${Icons.Share}${W.tellMore}</button>` : ''}${board ? `<button id="tellcard" class="icon" disabled aria-label="${W.tellCard}" title="${W.tellCard}">${Icons.Download}</button>` : ''}</div>
     <form method="dialog"><button class="main">${W.close}</button></form>`;
   const say = m => { const p = el.querySelector('.said'); p.textContent = m; p.hidden = false; };
   const copy = () => navigator.clipboard.writeText(link);
@@ -630,17 +630,19 @@ function tell(text, lines = W.storyGame, link = HOME, board = null) {
   const ready = on => { for (const b of [ig, card]) if (b) b.disabled = !on; };
   const make = () => poster(lines, board).then(f => { files = f; }, () => { files = null; }).then(() => ready(true));
   make();
-  // 手機開系統分享選單；App 內建的瀏覽器不能分享檔案，改成長按圖片儲存；電腦直接下載
-  const give = (n, extra, saved, after) => {
+  // 限動要從手機的系統分享選單送進 IG；下載圖片在 iPhone 也走同一個選單（裡面有「儲存影像」），其他直接下載。
+  // App 內建的瀏覽器兩種都不行，改成長按圖片儲存
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const give = (n, menu, saved, after) => {
     if (!files) { say(W.storyFailed); ready(false); return make(); }
-    const file = files[n];
-    if (phone && navigator.canShare?.({ files: [file] })) { after?.(); return navigator.share({ files: [file], ...extra }).catch(() => {}); }
+    const file = files[n], can = phone && navigator.canShare?.({ files: [file] });
+    if (can && menu) { after?.(); return navigator.share({ files: [file] }).catch(() => {}); }
     const src = URL.createObjectURL(file);
-    if (phone) { say(W.storyHold); const i = el.querySelector('.still') || new Image(); i.className = 'still'; i.src = src; i.alt = ''; el.querySelector('.said').after(i); return; }
+    if (phone && !can) { say(W.storyHold); const i = el.querySelector('.still') || new Image(); i.className = 'still'; i.src = src; i.alt = ''; el.querySelector('.said').after(i); return; }
     const a = document.createElement('a'); a.href = src; a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(src), 9000); say(saved);
   };
-  ig.onclick = () => give(0, {}, W.storySaved, () => copy().then(() => say(W.storyLink), () => {}));
-  if (card) card.onclick = () => give(1, { text: `${text} ${link}` }, W.cardSaved);
+  ig.onclick = () => give(0, true, W.storySaved, () => copy().then(() => say(W.storyLink), () => {}));
+  if (card) card.onclick = () => give(1, ios, W.cardSaved);
   if (!el.open) el.showModal();
 }
 
