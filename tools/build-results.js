@@ -31,7 +31,7 @@ const page = r => {
 <meta property="og:image:alt" content="${title}">
 <meta name="twitter:card" content="summary_large_image">
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0f191c}a{color:#e8ede7;font:18px sans-serif}</style>
-<script>try{sessionStorage.setItem('kaidan.from',new URL(document.referrer).hostname)}catch{}location.replace('../')</script>
+<script>try{const h=location.hash.slice(1);sessionStorage.setItem('kaidan.from',/^[\\w.-]+$/.test(h)?h:new URL(document.referrer).hostname)}catch{}location.replace('../')</script>
 </head>
 <body><a href="../">${name}</a></body>
 </html>
@@ -42,8 +42,10 @@ const CSS = `#share{position:fixed;inset:0;z-index:999;overflow:hidden;backgroun
   #share .dim{position:absolute;inset:200px 0 0;background:linear-gradient(#0f191c00,#0f191ce6 48%,#0f191c)}
   #share .five{position:absolute;inset:262px 0 auto;display:flex;justify-content:center;gap:14px}#share .five span{display:grid;place-items:center;width:104px;height:104px;border-radius:20px;background:var(--c);color:var(--t)}#share .five svg{width:66px;height:66px}
   #share b{position:absolute;inset:386px 0 auto;text-align:center;line-height:100px;font-weight:800;white-space:nowrap}
-  #share .mark{position:absolute;left:430px;width:340px;top:520px;color:#b1bcb6}#share .mark svg{display:block;width:100%;height:auto}`;
-module.exports = { list, page };
+  #share .mark{position:absolute;left:430px;width:340px;top:520px;color:#b1bcb6}#share .mark svg{display:block;width:100%;height:auto}
+  #share.link :is(.five,b){display:none}#share.link .bg{top:-60px}#share.link .dim{inset:0;background:linear-gradient(#0f191c59,#0f191c8c 90px,#0f191ceb 210px,#0f191c 300px)}#share.link .mark{left:40px;top:30px;width:236px;color:#e8ede7}`;
+const titles = () => JSON.stringify(Object.fromEntries(list.map(r => [r.id, [r.tag, /<title>(.*?)<\/title>/.exec(page(r))[1], T.PAIRS.title[r.l], T.PAIRS.tellGame[r.l]]])), null, 1) + '\n';
+module.exports = { list, page, titles };
 if (require.main === module) {
   const { chromium } = require('playwright');
   const server = http.createServer((q, r) => {
@@ -71,6 +73,12 @@ if (require.main === module) {
       }, r);
       await p.screenshot({ path: path.join(root, `img/s/${r.id}.jpg`), type: 'jpeg', quality: 78 });
       fs.writeFileSync(path.join(root, `s/${r.id}.html`), page(r));
+    }
+    fs.writeFileSync(path.join(root, 'share/titles.json'), titles());
+    // 專屬連結縮圖的底圖 img/link-*.jpg：只留背景和標準字，比分與牌局由 poster.js 畫上去
+    for (const tag of T.TAGS) {
+      await p.evaluate(tag => { const s = document.querySelector('#share'); s.className = 'link'; s.querySelector('.mark').innerHTML = Logo[tag]; }, tag);
+      await p.screenshot({ path: path.join(root, `img/link-${tag}.jpg`), type: 'jpeg', quality: 86 });
     }
     await browser.close(); server.close(); console.log(list.length, '組');
   });

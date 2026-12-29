@@ -611,25 +611,37 @@ function boast() {
 }
 // board 是這一局的牌桌，畫進分享圖（poster.js）；從首頁分享時沒有
 function tell(text, lines = W.storyGame, link = HOME, board = null) {
-  const el = $('#tell'), t = encodeURIComponent(text), u = encodeURIComponent(link), phone = matchMedia('(pointer:coarse)').matches;
+  const el = $('#tell'), t = encodeURIComponent(text), phone = matchMedia('(pointer:coarse)').matches;
   el.innerHTML = `<h2 id="tell-h" tabindex="-1" autofocus>${W.tellHead}</h2><p>${esc(text)}</p>
-    <div class="spots"><button id="igstory" disabled><i>${Icons.BrandInstagram}</i>${W.tellStory}</button>${SPOTS.map(([n, icon, f]) => `<a href="${f(t, u)}" target="_blank" rel="noopener noreferrer"><i>${Icons[icon]}</i>${n}</a>`).join('')}</div>
+    <div class="spots"><button id="igstory" disabled><i>${Icons.BrandInstagram}</i>${W.tellStory}</button>${SPOTS.map(([n, icon, f]) => `<a href="${f(t, encodeURIComponent(link))}" target="_blank" rel="noopener noreferrer"><i>${Icons[icon]}</i>${n}</a>`).join('')}</div>
     <p class="said" role="status" hidden></p>
     <div class="row"><button id="tellcopy">${Icons.Copy}${W.tellCopy}</button>${phone && navigator.share ? `<button id="tellmore">${Icons.Share}${W.tellMore}</button>` : ''}${board ? `<button id="tellcard" class="icon" disabled aria-label="${W.tellCard}" title="${W.tellCard}">${Icons.Download}</button>` : ''}</div>
+    <p class="note" hidden></p>
     <form method="dialog"><button class="main">${W.close}</button></form>`;
   const say = m => { const p = el.querySelector('.said'); p.textContent = m; p.hidden = false; };
-  const copy = () => navigator.clipboard.writeText(link);
+  const copy = () => { use(); return navigator.clipboard.writeText(link); };
   $('#tellcopy').onclick = async () => {
     const b = $('#tellcopy'), was = b.innerHTML;
     try { await copy(); b.innerHTML = W.recCopied; } catch { b.innerHTML = W.recCopyFailed; }
     setTimeout(() => { b.innerHTML = was; }, 1800);
   };
-  if ($('#tellmore')) $('#tellmore').onclick = () => navigator.share({ title: W.title, text, url: link }).catch(() => {});
+  if ($('#tellmore')) $('#tellmore').onclick = () => { use(); navigator.share({ title: W.title, text, url: link }).catch(() => {}); };
   // 圖要先做好：系統分享選單只能在按下去的當下打開，等圖做完才開會被擋
-  const ig = $('#igstory'), card = $('#tellcard'); let files;
+  const ig = $('#igstory'), card = $('#tellcard'), spots = [...el.querySelectorAll('.spots a')]; let files, own = null;
   const ready = on => { for (const b of [ig, card]) if (b) b.disabled = !on; };
+  const use = () => { if (own) own.used = true; };
+  spots.forEach(a => { a.onclick = use; });
   const make = () => poster(lines, board).then(f => { files = f; }, () => { files = null; }).then(() => ready(true));
-  make();
+  // 戰績連結換成這一場專屬的網址，縮圖才會是這場的牌局。等一下下，還沒換好先不能按；換不了就用原本的
+  if (board) {
+    const waits = [...spots, $('#tellcopy'), $('#tellmore'), ig].filter(Boolean), hold = on => waits.forEach(b => b.classList.toggle('wait', on)), now = {}; hold(true); el.now = now;
+    make().then(() => files && publish(files[2], link.split('/').pop(), JSON.stringify([lines, board]))).then(got => {
+      if (el.now !== now || !el.open) { if (got && !got.used) got.drop(); return; }
+      if (got) { own = got; link = got.link; spots.forEach((a, i) => { a.href = SPOTS[i][2](t, encodeURIComponent(link)); }); const p = el.querySelector('.note'); p.textContent = W.tellNote; p.hidden = false; }
+      hold(false);
+    });
+    el.onclose = () => { if (own && !own.used) own.drop(); };
+  } else { el.now = el.onclose = null; make(); }
   // 限動要從手機的系統分享選單送進 IG；下載圖片在 iPhone 也走同一個選單（裡面有「儲存影像」），其他直接下載。
   // App 內建的瀏覽器兩種都不行，改成長按圖片儲存
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

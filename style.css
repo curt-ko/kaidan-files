@@ -380,7 +380,7 @@ dialog button:not(.main),.result button:not(.main){background:#ccd5ce;color:var(
 #tell .said{margin:0 0 14px;color:var(--ink);font-weight:500}
 /* 在 App 內建的瀏覽器裡不能直接分享圖片，改成長按儲存 */
 #tell .still{display:block;width:min(100%,220px);height:auto;margin:0 auto 16px;border-radius:10px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
-#tell .row button{flex:1 1 auto;padding-inline:8px;white-space:nowrap}#tell .row .icon{flex:0 0 52px}#tell .row .icon svg{margin:0}#tell form{margin-top:10px}#tell form button{width:100%}
+#tell .row button{flex:1 1 auto;padding-inline:8px;white-space:nowrap}#tell .row .icon{flex:0 0 52px}#tell .row .icon svg{margin:0}#tell .wait{opacity:.45;pointer-events:none}#tell .note{margin:10px 0 0;font-size:14px;line-height:1.5}#tell form{margin-top:10px}#tell form button{width:100%}
 .result .link,#coach .link{background:none!important;color:var(--ink)}
 .eg{background:#d3dbd4;border-radius:10px;padding:10px 14px}
 .veil{position:fixed;inset:0;background:#070d0fd9;display:grid;place-items:center;padding:12px;z-index:5}

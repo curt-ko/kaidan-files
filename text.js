@@ -110,6 +110,7 @@
     tellCopy: ['複製連結', 'Copy link'],
     tellMore: ['更多', 'More'],
     tellMe: ['我', 'Me'],
+    tellNote: ['連結會顯示這場的牌局，圖片 30 天後自動刪除。', 'The link shows this game. The image is deleted after 30 days.'],
     tellCard: ['下載戰績圖', 'Download image'],
     cardSaved: ['戰績圖已下載。', 'Image downloaded.'],
     tellStory: ['IG 限動', 'IG Story'],
