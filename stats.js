@@ -2,7 +2,7 @@
 // 房號是連線的鑰匙，名字是私人的，所以網址和房間資料一律不送，只送下面寫死的名稱。
 // CODE 是 GoatCounter 的網站代號（代號.goatcounter.com），留空就完全不送。
 (function () {
-  const CODE = '', HOST = 'www.kaidan-files.com', OFF = 'kaidan.nocount';
+  const CODE = 'kaidan-files', HOST = 'www.kaidan-files.com', OFF = 'kaidan.nocount';
   const NAMES = {
     learn: '新手教學', easy: '電腦：簡單', normal: '電腦：普通', hard: '電腦：困難', hell: '電腦：地獄', friend: '跟朋友', random: '隨機配對',
   };
