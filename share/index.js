@@ -41,7 +41,7 @@ async function drop(req, id, env) {
 // 縮圖資料給平台看；玩家轉到遊戲裡同一種結果的頁面，順便帶上從哪個網站來的，流量統計才知道來源
 function card(id, r) {
   const [lang, title, name, about] = TITLES[r], at = `https://share.kaidan-files.com/${id}`;
-  return `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><title>${html(title)}</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="${html(about)}">
+  return `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><title>${html(title)}</title><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="${html(about)}">
 <meta property="og:type" content="website"><meta property="og:site_name" content="${html(name)}"><meta property="og:url" content="${at}"><meta property="og:title" content="${html(title)}"><meta property="og:description" content="${html(about)}">
 <meta property="og:image" content="${at}.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="${WIDTH}"><meta property="og:image:height" content="${HEIGHT}"><meta property="og:image:alt" content="${html(title)}"><meta name="twitter:card" content="summary_large_image">
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0f191c}a{color:#e8ede7;font:18px sans-serif}</style>

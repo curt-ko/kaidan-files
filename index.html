@@ -2,17 +2,18 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<title>怪談檔案調查</title>
+<title>怪談檔案調查｜雙人線上卡牌對戰桌遊</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="雙人紙牌遊戲：調查五個怪談地點，比誰先把檔案追到底。可以跟朋友連線，也可以跟電腦玩。">
+<meta name="description" content="免費的雙人線上卡牌對戰遊戲，免下載、免註冊。調查五個怪談地點，比誰的檔案追得更深。可以跟情侶、朋友連線，也可以跟電腦玩。">
+<link rel="canonical" href="https://www.kaidan-files.com/">
 <meta name="theme-color" content="#0f191c">
 <!-- 分享到社群時的縮圖與文字；圖由 tools/build-share.js 產生，換圖時把 ?v= 往上加，平台才會重抓 -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="怪談檔案調查">
 <meta property="og:locale" content="zh_TW">
 <meta property="og:url" content="https://www.kaidan-files.com/">
-<meta property="og:title" content="怪談檔案調查｜雙人線上紙牌遊戲">
-<meta property="og:description" content="雙人紙牌遊戲：調查五個怪談地點，比誰先把檔案追到底。可以跟朋友連線，也可以跟電腦玩。">
+<meta property="og:title" content="怪談檔案調查｜雙人線上卡牌對戰桌遊">
+<meta property="og:description" content="免費的雙人線上卡牌對戰遊戲，免下載、免註冊。調查五個怪談地點，比誰的檔案追得更深。可以跟情侶、朋友連線，也可以跟電腦玩。">
 <meta property="og:image" content="https://www.kaidan-files.com/img/share.jpg?v=2">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
@@ -22,10 +23,20 @@
 <!-- 分頁圖示：標準字「查」裡的日字框和紅色眼縫 -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f191c'/%3E%3Cpath d='M2 16Q16-3 30 16 16 35 2 16z' fill='%23f7f1e3'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23c3202c'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%230f191c'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/kaidan.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=67">
+<link rel="stylesheet" href="style.css?v=68">
+<!-- 給搜尋引擎的資料與下面 .intro 的文字：遊戲畫面靠程式畫，多數 AI 爬蟲不執行程式。文字改了要跟 tools/build-guide.js 一致 -->
+<script type="application/ld+json">{"@context":"https://schema.org","@type":["VideoGame","WebApplication"],"@id":"https://www.kaidan-files.com/#game","name":"怪談檔案調查","alternateName":"Kaidan Files","url":"https://www.kaidan-files.com/","image":"https://www.kaidan-files.com/img/share.jpg","description":"《怪談檔案調查》是免費的雙人線上卡牌對戰遊戲，打開瀏覽器就能玩，不用下載，也不用註冊。兩名調查員追查五個怪談地點，輪流出牌、抽牌，總分高的贏。","genre":["Card game","Board game","Horror"],"playMode":["MultiPlayer","SinglePlayer"],"numberOfPlayers":{"@type":"QuantitativeValue","minValue":1,"maxValue":2},"gamePlatform":"Web browser","applicationCategory":"GameApplication","operatingSystem":"Any","inLanguage":["zh-Hant","en"],"isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"}}</script>
+<style>.intro{position:absolute;visibility:hidden}</style><noscript><style>.intro{position:static;visibility:visible;max-width:640px;margin:0 auto;padding:40px 20px;color:#e8ede7;line-height:1.7}.intro a{color:inherit}</style></noscript>
 </head>
 <body>
-<main id="app"></main>
+<main id="app"><div class="intro">
+<h1>怪談檔案調查</h1>
+<p>《怪談檔案調查》是免費的雙人線上卡牌對戰遊戲，打開瀏覽器就能玩，不用下載，也不用註冊。兩名調查員追查五個怪談地點，輪流出牌、抽牌，總分高的贏。</p>
+<p>可以跟情侶、朋友連線對戰，也可以隨機配對，或跟四種強度的電腦玩。玩法參考 Reiner Knizia 設計的《失落的城市》（Lost Cities），本作為非官方作品。</p>
+<p><a href="guide/">規則、計分與常見問題</a></p>
+<p lang="en">Kaidan Files is a free two-player card game that runs in your browser, with no download and no sign-up. Two investigators look into five haunted places, taking turns to play and draw cards. The higher total wins. <a href="en/" hreflang="en">Rules and FAQ in English</a></p>
+<noscript><p>玩遊戲需要開啟 JavaScript。</p></noscript>
+</div></main>
 <div id="frame" aria-hidden="true"></div>
 <div id="aim" aria-hidden="true"></div>
 <div id="coach" role="status" aria-live="polite"></div>
@@ -38,21 +49,21 @@
 <dialog id="tell" aria-labelledby="tell-h"></dialog>
 <dialog id="records" aria-labelledby="records-h"></dialog>
 
-<script src="text.js?v=67"></script>
-<script src="engine.js?v=67"></script>
-<script src="brain.js?v=67"></script>
-<script src="bot.js?v=67"></script>
-<script src="lesson.js?v=67"></script>
-<script src="net.js?v=67"></script>
-<script src="lobby.js?v=67"></script>
-<script src="record.js?v=67"></script>
-<script src="icons.js?v=67"></script>
-<script src="logo.js?v=67"></script>
-<script src="art.js?v=67"></script>
-<script src="sound.js?v=67"></script>
+<script src="text.js?v=68"></script>
+<script src="engine.js?v=68"></script>
+<script src="brain.js?v=68"></script>
+<script src="bot.js?v=68"></script>
+<script src="lesson.js?v=68"></script>
+<script src="net.js?v=68"></script>
+<script src="lobby.js?v=68"></script>
+<script src="record.js?v=68"></script>
+<script src="icons.js?v=68"></script>
+<script src="logo.js?v=68"></script>
+<script src="art.js?v=68"></script>
+<script src="sound.js?v=68"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script src="poster.js?v=67"></script>
-<script src="stats.js?v=67"></script>
-<script src="app.js?v=67"></script>
+<script src="poster.js?v=68"></script>
+<script src="stats.js?v=68"></script>
+<script src="app.js?v=68"></script>
 </body>
 </html>

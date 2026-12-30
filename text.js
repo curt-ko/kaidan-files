@@ -7,7 +7,9 @@
   const PAIRS = {
     title: ['怪談檔案調查', 'Kaidan Files'],
     motto: ['<span>兩名調查員，</span><span>五個不該去的地方</span>', '<span>Two investigators,</span> <span>five forbidden places</span>'],
-    about: ['雙人紙牌遊戲：調查五個怪談地點，比誰先把檔案追到底。可以跟朋友連線，也可以跟電腦玩。', 'A two-player card game. Investigate five haunted places and build the better case files. Play a friend online or the computer.'],
+    headline: ['怪談檔案調查｜雙人線上卡牌對戰桌遊', 'Kaidan Files | Two-player online card game'], // 首頁的分頁標題，也是搜尋結果的標題
+    about: ['免費的雙人線上卡牌對戰遊戲，免下載、免註冊。調查五個怪談地點，比誰的檔案追得更深。可以跟情侶、朋友連線，也可以跟電腦玩。', 'A free two-player card game in your browser, no download needed. Investigate five haunted places and build the better case files. Play a friend online or the computer.'],
+    guide: ['遊戲介紹與常見問題', 'About the game and FAQ'],
     other: ['EN', '中文'],
     switchTo: ['Switch to English', '切換成中文'],
 
@@ -290,13 +292,15 @@
   const KEY = 'kaidan.lang', TAGS = ['zh-Hant', 'en'];
   const browser = typeof navigator !== 'undefined' && typeof localStorage !== 'undefined' && typeof document !== 'undefined';
   // 系統語言清單裡先出現中文就用中文，先出現英文就用英文；都沒有就用英文
+  // 搜尋引擎沒有語言偏好（瀏覽器設定一律是英文），給它網頁原本的中文；英文有自己的介紹頁 en/
+  const crawler = ua => /(^|[^u])bot\b|crawler|spider|slurp|Google-InspectionTool/i.test(ua);
   const pickFrom = list => { for (const l of list) { if (/^zh\b/i.test(l)) return 0; if (/^en\b/i.test(l)) return 1; } return 1; };
-  const system = () => browser ? pickFrom(navigator.languages?.length ? navigator.languages : [navigator.language || '']) : 0;
+  const system = () => browser && !crawler(navigator.userAgent) ? pickFrom(navigator.languages?.length ? navigator.languages : [navigator.language || '']) : 0;
   const saved = () => { try { const i = TAGS.indexOf(localStorage.getItem(KEY)); return i < 0 ? null : i; } catch { return null; } };
   let now = (browser ? saved() : null) ?? system();
   const words = new Proxy({}, { get(_, k) { if (!(k in PAIRS)) throw new Error('text.js 沒有這個文字：' + String(k)); return PAIRS[k][now]; } });
   return {
-    PAIRS, TAGS, words, pickFrom,
+    PAIRS, TAGS, words, pickFrom, crawler,
     get at() { return now; }, get tag() { return TAGS[now]; }, get otherTag() { return TAGS[1 - now]; },
     pick: pair => now ? tidy(pair[1]) : pair[0], // 教學的句子
     // 手動切換

@@ -98,6 +98,7 @@ python3 -m http.server 8765 --bind 127.0.0.1
 | `stats.js` | 流量統計：只送來訪、開始、打完的次數給 [GoatCounter](https://www.goatcounter.com/)，不用 cookie，不送房號、名字與牌局內容；開一次 `/#nocount` 就不計入這台裝置，再開一次恢復 |
 | `share/` | 戰績連結的縮圖服務（Cloudflare Workers＋KV）。只收遊戲做的 1200×630 圖，同一來源一分鐘最多 20 張，不記 IP。改了就在這個資料夾執行 `npx wrangler deploy`；`titles.json` 由 `tools/build-results.js` 產生 |
 | `stats.html` | 流量統計頁（`/stats.html`，不會從遊戲連過去）：來訪、各玩法開始與打完的場數、來源、地區、裝置 |
+| `tools/build-guide.js`、`guide.css` | 介紹頁 `guide/`（中文）、`en/`（英文）和 `robots.txt`、`sitemap.xml`、`llms.txt`。根目錄那個 32 碼的 `.txt` 是通知搜尋引擎更新（IndexNow）用的，本來就要公開。給搜尋引擎、AI 和第一次聽說的人看，字直接寫在原始碼裡 |
 | `stats-read.mjs` | 把 GoatCounter 的公開統計讀成數字；統計頁打開時經由 `share/` 的 `/stats` 讀即時的（暫存 10 分鐘）。GoatCounter 後台要維持公開（Settings → Dashboard viewable by → Anyone） |
 | `tools/fetch-stats.mjs`、`.github/workflows/stats.yml` | 備用：定時把統計存成 `stats.json`，放在 `stats-data` 分支，即時的讀不到才用。GitHub 的排程常常延遲或跳過 |
 | `sound.js` | 所有音效，即時合成，沒有音檔 |

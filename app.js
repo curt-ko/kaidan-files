@@ -49,7 +49,8 @@ function manual() {
         <tr><th scope="row">${multiply}</th><td>${[1, 2, 3].map(n => `<span>${count(n)}</span>×${n + 1}`).join('<br>')}</td></tr>
         <tr><th scope="row">${bonus}</th><td>+20</td></tr></table>
       <p>${none}</p>
-      <div class="eg">${ex(4, [26, 32, 34, 35, 37])}<p>${sum}</p></div></section>
+      <div class="eg">${ex(4, [26, 32, 34, 35, 37])}<p>${sum}</p></div>
+      <p class="more"><a href="${Lang.tag === 'en' ? 'en' : 'guide'}/" target="_blank">${W.guide}</a></p></section>
   </div><form method="dialog"><button class="main">${ok}</button></form>`;
 }
 function speak() {
@@ -92,7 +93,7 @@ const rounds = () => store.get('rounds') === 1 ? 1 : 3;
 const roundPick = k => `<fieldset class="rounds">${[3, 1].map(n => `<label><input type="radio" name="${k}" id="${k}${n}" value="${n}" ${rounds() === n ? 'checked' : ''}>${n === 3 ? W.three : W.one}</label>`).join('')}</fieldset>`;
 let invite = ''; // 目前首頁是不是邀請連結打開的
 function home(code = '') {
-  invite = code; stopSeek(); document.body.className = ''; document.title = W.title;
+  invite = code; stopSeek(); document.body.className = ''; document.title = W.headline;
   const old = store.get('room3'), solo = store.get('solo'), bot = !code && store.get('mode') === 'bot', lv = store.get('level') ?? 1;
   const going = solo?.game && solo.game.phase !== 'matchEnd';
   const nameBox = `<label>${W.yourName}<input type="text" id="name" maxlength="12" autocomplete="nickname" value="${esc(plain(store.get('name')))}" placeholder="${W.investigator}"></label>`;

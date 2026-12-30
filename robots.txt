@@ -1,0 +1,5 @@
+# 歡迎搜尋引擎和 AI 助理讀取整個網站
+User-agent: *
+Allow: /
+
+Sitemap: https://www.kaidan-files.com/sitemap.xml
