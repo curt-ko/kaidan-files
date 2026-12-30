@@ -1,4 +1,5 @@
-# 每小時把公開的流量統計整理成 stats.json，存到 stats-data 分支，給 stats.html 讀。不需要任何密碼
+# 把公開的流量統計整理成 stats.json，存到 stats-data 分支，stats.html 讀不到即時數字時才用。不需要任何密碼
+# GitHub 的排程常常延遲或跳過，所以只當備用
 name: 更新流量統計
 on:
   schedule:

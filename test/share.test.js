@@ -39,3 +39,15 @@ test('縮圖服務：只有拿到鑰匙的人能刪；沒有的網址帶回遊�
 test('縮圖服務：標題跟遊戲的文字一致', () => {
   assert.equal(fs.readFileSync(path.join(root, 'share/titles.json'), 'utf8'), require('../tools/build-results.js').titles());
 });
+test('縮圖服務：替統計頁轉數字，暫存起來，不能拿去讀別的東西', async t => {
+  const box = new Map(), asked = [], was = globalThis.fetch; let down = false; t.after(() => { globalThis.fetch = was; delete globalThis.caches; });
+  Object.defineProperty(globalThis, 'caches', { configurable: true, value: { default: { match: async k => box.get(k)?.clone(), put: async (k, r) => { box.set(k, r); } } } });
+  globalThis.fetch = async u => { asked.push(String(u)); if (down) throw new Error('斷線'); return new Response('{"html":"x"}'); };
+  const { default: worker } = await import('../share/index.js'), get = (q, ok = true) => worker.fetch(new Request(AT + 'stats?' + new URLSearchParams(q)), { LIMIT: { limit: async () => ({ success: ok }) } }, { waitUntil() {} });
+  const q = { widget: 0, from: '2026-12-30', to: '2026-12-31', filter: 'is:pageview', total: 0 }, a = await get(q);
+  assert.equal(a.status, 200); assert.equal(a.headers.get('access-control-allow-origin'), GAME); assert.deepEqual(await a.json(), { html: 'x' }); await get(q); assert.equal(asked.length, 1);
+  assert.ok(asked[0].startsWith('https://kaidan-files.goatcounter.com/load-widget?'));
+  for (const bad of [{ widget: 9 }, { from: 'x' }, { filter: 'other' }, { total: '1&a=2' }]) assert.equal((await get({ ...q, ...bad })).status, 400);
+  assert.equal((await get({ ...q, total: 5 }, false)).status, 429); assert.equal(asked.length, 1);
+  down = true; assert.equal((await get({ ...q, total: 6 })).status, 502); assert.equal(box.size, 1);
+});

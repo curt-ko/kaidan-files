@@ -1,4 +1,4 @@
-// share.kaidan-files.com：讓戰績連結的縮圖顯示那一場的牌局。跑在 Cloudflare Workers，圖存在 KV，30 天後自動刪除。
+// share.kaidan-files.com：讓戰績連結的縮圖顯示那一場的牌局，也替統計頁讀數字（/stats）。跑在 Cloudflare Workers，圖存在 KV，30 天後自動刪除。
 // 遊戲做好圖後 POST 上來，換到一個短網址；平台來抓時給縮圖，玩家點進來就轉到遊戲。不記 IP，也不寫紀錄。
 import TITLES from './titles.json' with { type: 'json' };
 const GAME = 'https://www.kaidan-files.com', DAYS = 30, MAX = 250000, WIDTH = 1200, HEIGHT = 630;
@@ -47,13 +47,29 @@ function card(id, r) {
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0f191c}a{color:#e8ede7;font:18px sans-serif}</style>
 <script>let h='';try{h=new URL(document.referrer).hostname}catch{}location.replace('${GAME}/s/${r}#'+h)</script></head><body><a href="${GAME}/">${html(name)}</a></body></html>`;
 }
+// 統計頁要的數字：GoatCounter 的公開統計不讓別的網頁直接讀，在這裡轉一手，暫存 10 分鐘。只能問統計頁會問的那幾種
+const FRESH = 600;
+async function stats(req, url, env, ctx) {
+  const q = k => url.searchParams.get(k) || '', day = /^20\d\d-\d\d-\d\d$/;
+  if (!['0', '2', '6', '8'].includes(q('widget')) || !day.test(q('from')) || !day.test(q('to')) || !['is:pageview', 'start-', 'done-'].includes(q('filter')) || !/^\d{1,7}$/.test(q('total'))) return reply(400, null, cors);
+  const ask = new URLSearchParams({ widget: q('widget'), total: q('total'), 'period-start': q('from'), 'period-end': q('to'), filter: q('filter'), max: '10', exclude: '' });
+  const key = `https://share.kaidan-files.com/stats?${ask}`, kept = await caches.default.match(key);
+  if (kept) return kept;
+  if (!(await env.LIMIT.limit({ key: 'stats ' + (req.headers.get('cf-connecting-ip') || '') })).success) return reply(429, null, cors);
+  let r; for (let i = 0; i < 2 && !r?.ok; i++) r = await fetch(`https://kaidan-files.goatcounter.com/load-widget?${ask}`, { signal: AbortSignal.timeout(6000) }).catch(() => null);
+  if (!r?.ok) return reply(502, null, cors);
+  const res = reply(200, await r.text(), { ...cors, 'content-type': 'application/json', 'cache-control': `public, max-age=0, s-maxage=${FRESH}` });
+  ctx.waitUntil(caches.default.put(key, res.clone()));
+  return res;
+}
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url), [, id, jpg] = url.pathname.match(/^\/([a-z2-9]{12})(\.jpg)?$/) || [];
     if (req.method === 'OPTIONS') return reply(204, null, cors);
     if (req.method === 'POST' && url.pathname === '/') return save(req, url, env);
     if (req.method === 'DELETE' && id && !jpg) return drop(req, id, env);
     if (req.method !== 'GET' && req.method !== 'HEAD') return reply(405);
+    if (url.pathname === '/stats' && req.method === 'GET') return stats(req, url, env, ctx);
     if (!id) return reply(302, null, { location: GAME + '/' });
     const { value, metadata } = await env.POSTERS.getWithMetadata(id, 'stream');
     if (!metadata) return jpg ? reply(404) : reply(302, null, { location: GAME + '/' }); // 過期或刪掉了，直接帶去遊戲

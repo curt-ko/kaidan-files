@@ -52,6 +52,7 @@ details{color:var(--soft)}summary{cursor:pointer;min-height:44px;display:flex;al
 .wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;max-width:560px;margin-bottom:20px;color:var(--fog)}th,td{padding:8px 16px 8px 0;border-bottom:1px solid var(--raise);text-align:left;font-weight:400}th{color:var(--soft)}td:not(:first-child),th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
 footer{color:var(--soft);font-size:15px}footer p{margin:0 0 4px}footer a{color:inherit;text-underline-offset:4px}
 @media(max-width:760px){main{padding-left:16px;padding-right:16px}header{align-items:stretch;flex-direction:column}.pick button{flex:1;padding:0 8px}section{padding:18px 16px 20px}.sum{grid-template-columns:repeat(3,1fr)}.sum .top{grid-column:1/-1}.sum b{font-size:28px}.three{grid-template-columns:1fr}.plot{height:168px}.small .bar{grid-template-columns:var(--name) 1fr;gap:12px;padding:0}}
+[aria-busy=true]{opacity:.5;transition:opacity .2s .15s}
 </style>
 </head>
 <body>
@@ -65,9 +66,10 @@ footer{color:var(--soft);font-size:15px}footer p{margin:0 0 4px}footer a{color:i
 </main>
 <div id="tip" hidden></div>
 <script src="logo.js"></script>
-<script>
-// 資料由 .github/workflows/stats.yml 每小時更新到 stats-data 分支
-const DATA = 'https://raw.githubusercontent.com/curt-ko/kaidan-files/stats-data/stats.json';
+<script type="module">
+import { SINCE, read } from './stats-read.mjs';
+// 平常經由 share.kaidan-files.com 讀即時的數字（程式在 share/，暫存 10 分鐘）；讀不到才用 GitHub 定時存的那一份
+const LIVE = 'https://share.kaidan-files.com/stats', DATA = 'https://raw.githubusercontent.com/curt-ko/kaidan-files/stats-data/stats.json';
 const GAMES = { learn: '新手教學', easy: '電腦：簡單', normal: '電腦：普通', hard: '電腦：困難', hell: '電腦：地獄', friend: '跟朋友', random: '隨機配對' };
 const PLACES = { TW: '台灣', HK: '香港', MO: '澳門', CN: '中國', JP: '日本', KR: '韓國', SG: '新加坡', MY: '馬來西亞', TH: '泰國', VN: '越南', PH: '菲律賓', ID: '印尼', US: '美國', CA: '加拿大', GB: '英國', AU: '澳洲', NZ: '紐西蘭', DE: '德國', FR: '法國', NL: '荷蘭' };
 const SCREENS = { phone: '手機', largephone: '大手機', tablet: '平板', desktop: '電腦', desktophd: '大螢幕電腦' };
@@ -112,8 +114,8 @@ function table(title, heads, rows) {
   const t = $('table', '', $('caption', '', title), $('thead', '', $('tr', '', ...heads.map(h => $('th', '', h)))), $('tbody', '', ...rows.map(r => $('tr', '', ...r.map(c => $('td', '', typeof c === 'number' ? num(c) : c))))));
   t.caption.style.cssText = 'text-align:left;font-weight:600;padding:8px 0'; return t;
 }
-function draw(data, range) {
-  const d = data.ranges[range], days = data.days.filter(([x]) => x >= d.from), started = d.games.reduce((a, g) => a + g[1], 0), done = d.games.reduce((a, g) => a + g[2], 0);
+function draw(d) {
+  const days = d.days, started = d.games.reduce((a, g) => a + g[1], 0), done = d.games.reduce((a, g) => a + g[2], 0);
   const stat = (label, value, cls) => $('div', cls || '', $('span', '', label), $('b', '', value));
   const sum = $('section', 'sum', stat('來訪人次', num(d.visits), 'top'), stat('開始的場數', num(started)), stat('打完的場數', num(done)), stat('打完的比例', share(done, started)));
   const [chart, rows, weekly] = days.length ? daily(days) : [none('還沒有資料'), []];
@@ -131,18 +133,32 @@ function draw(data, range) {
   const was = document.querySelector('#out details')?.open; if (was) more.open = true;
   tip.hidden = true;
   document.getElementById('out').replaceChildren(sum, box(weekly ? '每週來訪' : '每日來訪', chart), box('大家玩哪一種', started || done ? games : none('這段期間還沒有人開始遊戲'), started || done ? key : ''), three, more);
-  document.querySelectorAll('.pick button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === range));
 }
 document.getElementById('mark').innerHTML = window.Logo?.['zh-Hant'] || '';
-(async () => {
+const out = document.getElementById('out'), foot = document.getElementById('foot'), got = {};
+const clock = d => new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
+const get = async (url, more) => { const r = await fetch(url, { signal: AbortSignal.timeout(15000), ...more }); if (!r.ok) throw new Error(r.status); return r.json(); };
+async function load(range) {
   try {
-    const r = await fetch(DATA, { cache: 'no-cache' }); if (!r.ok) throw 0; const data = await r.json();
-    document.querySelectorAll('.pick button').forEach(b => { b.onclick = () => draw(data, b.dataset.r); });
-    draw(data, 'week');
-    const when = new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(data.updated));
-    document.getElementById('foot').append($('p', '', `從 ${md(data.since)} 開始統計，每小時檢查一次，最近一次有新數字是 ${when}。`), $('p', '', '同一個人隔一段時間再來會多算一次；擋廣告的瀏覽器可能不會被算到。'));
-  } catch { document.getElementById('out').replaceChildren($('p', 'none', '現在讀不到統計資料，請晚一點再重新整理。')); }
-})();
+    const d = await read(q => get(`${LIVE}?${new URLSearchParams(q)}`).then(x => x.html), range);
+    return { d, note: `${clock(new Date())} 讀取，數字最多晚 10 分鐘。` };
+  } catch {
+    const data = await get(DATA, { cache: 'no-cache' }), d = data.ranges[range];
+    return { d: { ...d, days: d.days || data.days.filter(([x]) => x >= d.from) }, note: `現在讀不到即時數字，這是 ${clock(new Date(data.updated))} 存的。` };
+  }
+}
+let now = '';
+async function pick(range) {
+  now = range; document.querySelectorAll('.pick button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === range));
+  out.setAttribute('aria-busy', 'true'); let x;
+  try { x = await (got[range] ||= load(range)); } catch { delete got[range]; }
+  if (now !== range) return; // 等的時候又按了別的
+  out.removeAttribute('aria-busy');
+  if (!x) return out.replaceChildren($('p', 'none', '現在讀不到統計資料，請晚一點再重新整理。'));
+  draw(x.d); foot.replaceChildren($('p', '', `從 ${md(SINCE)} 開始統計，${x.note}`), $('p', '', '同一個人隔一段時間再來會多算一次；擋廣告的瀏覽器可能不會被算到。'));
+}
+document.querySelectorAll('.pick button').forEach(b => { b.onclick = () => pick(b.dataset.r); });
+pick('week');
 </script>
 </body>
 </html>
