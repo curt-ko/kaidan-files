@@ -1,11 +1,11 @@
-// 分享用的圖：限動圖（1080×1920）和戰績圖（1080×1350，從限動圖裁下來）。底圖由 tools/build-story.js 產生。
-// 首頁分享用 img/story-*，只寫兩行字；戰績用 img/board-*，中間畫上這一局打完的牌桌。
+// 分享用的圖，在玩家的瀏覽器裡畫：限動圖（1080×1920）、戰績圖（1080×1350，從限動圖裁下來）、連結縮圖（1200×630）。
+// 首頁分享用 img/story-*（由 tools/build-story.js 產生），只寫兩行字；戰績用首頁那張底圖，有「牌局」「比分」兩種樣式和五種底色。
+// 限動圖的上方 250、下方 340 會被 IG 的按鈕蓋住，不放重點
 {
 const FOG = '#e8ede7', SOFT = '#b1bcb6', RED = '#e5484d';
 // 戰績的排法跟結算表一樣：五個地點各一列，自己在左、對手在右，中間是地點和兩邊的分數；牌是純色的數字牌，不放插畫
 const EDGE = 44, SIDE = 360, TOP = 672, ROW = 146, CX = 540;
 const load = src => { const i = new Image(); i.src = src; return i.decode().then(() => i); };
-// 牌面沿用遊戲裡的向量圖，整桌組成一張 SVG 再畫上去；數字用遊戲字體，由 write() 寫
 // 五個地點的顏色與圖示都取自遊戲本身
 function places() {
   const probe = document.body.appendChild(document.createElement('div'));
@@ -64,22 +64,73 @@ async function drawBoard(g, { exp, names, round }) {
   write(g, names[1], 1080 - EDGE, TOP - 34, 40, { align: 'right', wide: 370 });
   if (round) write(g, round, CX, TOP - 34, 32, { weight: 600, color: SOFT, wide: 220 });
 }
-async function poster([small, big], board) {
-  const words = small + big + (board ? board.names.join('') + W.places.join('') + W.pactMark : '') + '0123456789−–';
-  const [base] = await Promise.all([load(`img/${board ? 'board' : 'story'}-${Lang.tag}.jpg?v=1`), document.fonts.load('700 40px Kaidan', words)]);
+// 底：首頁的照片染上選的顏色，再往下漸暗。photo 是照片的高、左、上；stops 是從上到下的暗度
+const mix = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+async function ground(g, w, h, color, [ph, px, py], stops) {
+  const deep = color ? mix('#0f191c', color, .24) : '#0f191c', hall = await load('img/hall.webp');
+  g.fillStyle = deep; g.fillRect(0, 0, w, h); g.drawImage(hall, px, py, ph * 2200 / 1238, ph);
+  if (color) { g.globalCompositeOperation = 'color'; g.fillStyle = color; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'multiply'; g.fillStyle = mix(color, '#ffffff', .3); g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; } // 染色後亮部會變粉，再壓暗
+  const fade = g.createLinearGradient(0, 0, 0, h); for (const [y, a] of stops) fade.addColorStop(y / h, deep + Math.round(a * 255).toString(16).padStart(2, '0'));
+  g.fillStyle = fade; g.fillRect(0, 0, w, h);
+}
+async function mark(g, x, y, w) {
+  const svg = Logo[Lang.tag], [, vw, vh] = /viewBox="0 0 (\d+) (\d+)"/.exec(svg), h = w * vh / vw;
+  g.drawImage(await load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" color="${FOG}" width="${Math.ceil(w)}" height="${Math.ceil(h)}" `).replace(/var\(--slit[^)]*\)/g, RED))), x, y, w, h);
+}
+// 「比分」樣式：一句話和比分都放大靠左。一句話在標點後面換行，兩行一樣大；最後一行的中線在 y，回傳最上面一行的中線
+function shout(g, hook, x, y, size, wide) {
+  const rows = hook.split(/(?<=[\uff0c\u3002.,])\s*/).filter(Boolean);
+  const fits = () => { g.font = `800 ${size}px Kaidan, sans-serif`; return rows.every(r => g.measureText(r).width <= wide); };
+  while (!fits() && size > 40) size--;
+  rows.forEach((r, i) => write(g, r, x, y - (rows.length - 1 - i) * size * 1.24, size, { weight: 800, align: 'left', wide }));
+}
+async function drawStory([small, big], board, { score, hook }, color) {
   const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 1080; c.height = 1920;
-  g.drawImage(base, 0, 0, 1080, 1920); g.textBaseline = 'middle';
-  if (board) { write(g, small, 540, 440, 60, { color: FOG }); write(g, big, 540, 546, 140, { weight: 800 }); await drawBoard(g, board); }
-  else { write(g, small, 540, 935, 60, { weight: 600, color: SOFT, wide: 900 }); write(g, big, 540, 1058, 104, { weight: 800, wide: 900 }); }
-  const save = (x, name) => new Promise((ok, no) => x.toBlob(b => b ? ok(new File([b], name, { type: 'image/jpeg' })) : no(), 'image/jpeg', .92));
-  if (!board) return [await save(c, 'kaidan-files-story.jpg')];
-  const d = document.createElement('canvas'); d.width = 1080; d.height = 1350; d.getContext('2d').drawImage(c, 0, -240);
-  const l = document.createElement('canvas'), lg = l.getContext('2d'); l.width = 1200; l.height = 630;
-  lg.drawImage(await load(`img/link-${Lang.tag}.jpg?v=1`), 0, 0, 1200, 630); lg.textBaseline = 'middle'; await drawLink(lg, [small, big], board);
-  return Promise.all([save(c, 'kaidan-files-story.jpg'), save(d, 'kaidan-files.jpg'), save(l, 'kaidan-files-link.jpg')]);
+  if (score) {
+    await ground(g, 1080, 1920, color, [1480, -760, 150], [[0, 1], [150, 1], [330, .1], [700, 0], [1060, .72], [1330, .96], [1500, 1], [1920, 1]]); g.textBaseline = 'middle';
+    shout(g, hook, 72, 1040, 104, 936); write(g, big, 72, 1222, 210, { weight: 800, align: 'left', wide: 936 });
+    write(g, board.round ? `${small}  ${board.round}` : small, 72, 1376, 44, { weight: 600, color: SOFT, align: 'left', wide: 936 });
+    g.fillStyle = '#667d7b66'; g.fillRect(72, 1430, 936, 2); await mark(g, 72, 1470, 330); write(g, 'www.kaidan-files.com', 1008, 1498, 34, { weight: 600, color: SOFT, align: 'right', wide: 520 });
+  } else {
+    await ground(g, 1080, 1920, color, [1300, -500, 48], [[0, 1], [50, 1], [240, .2], [330, .2], [500, .85], [760, 1], [1920, 1]]); g.textBaseline = 'middle';
+    write(g, small, 540, 440, 60); write(g, big, 540, 546, 140, { weight: 800 }); await drawBoard(g, board);
+    await mark(g, 350, 1446, 380); write(g, 'www.kaidan-files.com', 540, 1537, 34, { weight: 600, color: SOFT });
+  }
+  return c;
+}
+async function drawThumb(lines, board, { score, hook }, color) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 1200; c.height = 630;
+  if (score) {
+    await ground(g, 1200, 630, color, [860, -110, -70], [[0, .1], [630, .35]]);
+    // 字在左邊，照片裡的人在右邊
+    const deep = color ? mix('#0f191c', color, .24) : '#0f191c', side = g.createLinearGradient(0, 0, 1200, 0); side.addColorStop(0, deep); side.addColorStop(.38, deep + 'e6'); side.addColorStop(.72, deep + '00'); g.fillStyle = side; g.fillRect(0, 0, 1200, 630);
+    g.textBaseline = 'middle'; await mark(g, 56, 48, 250);
+    shout(g, hook, 56, 316, 66, 620); write(g, lines[1], 56, 446, 150, { weight: 800, align: 'left', wide: 700 });
+    write(g, board.round ? `${lines[0]}  ${board.round}` : lines[0], 56, 562, 36, { weight: 600, color: SOFT, align: 'left', wide: 700 });
+  } else {
+    await ground(g, 1200, 630, color, [743, -66, -60], [[0, .35], [90, .55], [210, .92], [300, 1], [630, 1]]);
+    g.textBaseline = 'middle'; await mark(g, 40, 30, 236); await drawLink(g, lines, board);
+  }
+  return c;
+}
+const save = (x, name) => new Promise((ok, no) => x.toBlob(b => b ? ok(new File([b], name, { type: 'image/jpeg' })) : no(), 'image/jpeg', .92));
+// 回傳 [限動圖, 戰績圖, 連結縮圖]，從首頁分享只有限動圖。戰績圖先好，交給 first 預覽
+async function poster(lines, board, style = {}, first) {
+  const words = lines.join('') + (board ? board.names.join('') + board.round + (style.hook || '') + W.places.join('') + W.pactMark : '') + '0123456789−–.';
+  await document.fonts.load('700 40px Kaidan', words);
+  if (!board) {
+    const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 1080; c.height = 1920;
+    g.drawImage(await load(`img/story-${Lang.tag}.jpg?v=1`), 0, 0, 1080, 1920); g.textBaseline = 'middle';
+    write(g, lines[0], 540, 935, 60, { weight: 600, color: SOFT, wide: 900 }); write(g, lines[1], 540, 1058, 104, { weight: 800, wide: 900 });
+    return [await save(c, 'kaidan-files-story.jpg')];
+  }
+  const color = style.tone == null ? null : (await places())[style.tone].back;
+  const c = await drawStory(lines, board, style, color), d = document.createElement('canvas'); d.width = 1080; d.height = 1350; d.getContext('2d').drawImage(c, 0, -240);
+  const card = await save(d, 'kaidan-files.jpg'); first?.(card);
+  return [await save(c, 'kaidan-files-story.jpg'), card, await save(await drawThumb(lines, board, style, color), 'kaidan-files-link.jpg')];
 }
 // 把連結縮圖存到 share.kaidan-files.com（程式在 share/），換到這一場專屬的網址；存不了就回 null，改用 s/ 底下的固定網址。
-// 同一場只存一次；開了分享視窗卻沒用到連結，就把圖刪掉
+// 同一張圖只存一次；換了樣式或關掉視窗時，沒用到的圖會刪掉
 const STORE = 'https://share.kaidan-files.com/'; let last = null;
 async function publish(file, result, mark) {
   if (last?.mark === mark) return last;

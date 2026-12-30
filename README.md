@@ -96,7 +96,7 @@ python3 -m http.server 8765 --bind 127.0.0.1
 | `img/` | 首頁背景、貼上玻璃的手、五個地點與牌背都用 Gemini 生成，再裁切、調色、壓縮 |
 | `img/share.jpg` | 分享到社群時的縮圖，由 `tools/build-share.js` 產生；換圖時把 `index.html` 裡 `og:image` 的 `?v=` 往上加 |
 | `stats.js` | 流量統計：只送來訪、開始、打完的次數給 [GoatCounter](https://www.goatcounter.com/)，不用 cookie，不送房號、名字與牌局內容；開一次 `/#nocount` 就不計入這台裝置，再開一次恢復 |
-| `share/` | 戰績連結的縮圖服務（Cloudflare Workers＋KV）。只收遊戲做的 1200×630 圖，同一來源一分鐘最多 6 張，不記 IP。改了就在這個資料夾執行 `npx wrangler deploy`；`titles.json` 由 `tools/build-results.js` 產生 |
+| `share/` | 戰績連結的縮圖服務（Cloudflare Workers＋KV）。只收遊戲做的 1200×630 圖，同一來源一分鐘最多 20 張，不記 IP。改了就在這個資料夾執行 `npx wrangler deploy`；`titles.json` 由 `tools/build-results.js` 產生 |
 | `stats.html` | 流量統計頁（`/stats.html`，不會從遊戲連過去）：來訪、各玩法開始與打完的場數、來源、地區、裝置 |
 | `tools/fetch-stats.mjs`、`.github/workflows/stats.yml` | 每小時把 GoatCounter 的公開統計整理成 `stats.json`，存到 `stats-data` 分支給 `stats.html` 讀；GoatCounter 後台要維持公開（Settings → Dashboard viewable by → Anyone） |
 | `sound.js` | 所有音效，即時合成，沒有音檔 |
@@ -117,8 +117,10 @@ npm run icons
 - 開房的裝置保有完整牌局，另一方只會收到自己看得到的牌。
 - 訊息以房號推導的金鑰做 AES-GCM 加密，經公開 MQTT 中繼站（EMQX、HiveMQ、Mosquitto）轉送，任一站可用就能玩。
 - 線上人數與隨機配對沒有伺服器：開著頁面的人在同一個公開頻道報到，只送隨機編號與聽到的人數，不送名字。配到對手後改用專屬房號，跟朋友房一樣加密。
-- 分享遊戲用首頁網址，分享戰績用 `s/` 底下各種結果的網址（各有縮圖，點進來會轉到首頁）；都不帶房號。跟朋友玩時，貼文、限動圖和戰績圖會寫對方取的名字；圖上是最後一局兩邊打出的牌（`poster.js`）；戰績連結會存一張這場的縮圖到 `share.kaidan-files.com`（程式在 `share/`，跑在 Cloudflare Workers），30 天後自動刪除，沒用到連結就馬上刪；存不了時改用 `s/` 底下事先做好的縮圖，只寫「朋友」；隨機配對一律不寫名字。
-- 縮圖與限動底圖由 `tools/build-share.js`、`tools/build-results.js`、`tools/build-story.js` 產生；改了牌面、底圖或相關文字要重跑。
+- 分享視窗上面是要分享的圖，可以選「牌局」「比分」兩種樣式和五種底色（`poster.js` 在玩家的瀏覽器裡畫），貼文第一句可以換。限動圖、下載的圖、連結縮圖都是同一張的不同尺寸。
+- 分享遊戲用首頁網址；分享戰績會把縮圖存到 `share.kaidan-files.com`（程式在 `share/`），換到這張圖專屬的網址，30 天後自動刪除，換了樣式或關掉視窗時沒用到的馬上刪。存不了時改用 `s/` 底下事先做好的網頁和縮圖。連結都不帶房號。
+- 跟朋友玩時，貼文和圖會寫對方取的名字，沒取就寫「朋友」；事先做好的縮圖只寫「朋友」，隨機配對一律不寫名字。
+- `s/`、`img/s/`、`share/titles.json` 由 `tools/build-results.js` 產生（只改文字時加 `--text`，不重畫縮圖），首頁限動底圖由 `tools/build-story.js` 產生；改了牌面、底圖或相關文字要重跑。
 - 進度存在各自的瀏覽器，重新整理或斷線後會接回原局。
 
 ## 已知限制

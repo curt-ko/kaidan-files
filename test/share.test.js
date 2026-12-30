@@ -1,6 +1,6 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path');
 const root = path.join(__dirname, '..'), GAME = 'https://www.kaidan-files.com', AT = 'https://share.kaidan-files.com/';
-const jpg = fs.readFileSync(path.join(root, 'img/s/win-hell.jpg')), tall = fs.readFileSync(path.join(root, 'img/board-en.jpg'));
+const jpg = fs.readFileSync(path.join(root, 'img/s/win-hell.jpg')), tall = fs.readFileSync(path.join(root, 'img/story-en.jpg'));
 async function up({ allow = true } = {}) {
   const box = new Map(), puts = [], { default: worker } = await import('../share/index.js');
   const env = {
@@ -19,7 +19,7 @@ test('縮圖服務：存一張，平台抓得到縮圖，玩家會轉到遊戲�
   assert.equal(r.status, 201); assert.equal(r.headers.get('access-control-allow-origin'), GAME); assert.match(id, /^[a-z2-9]{12}$/);
   assert.equal(s.puts[0].expirationTtl, 30 * 86400);
   const page = await s.go(id), text = await page.text();
-  assert.equal(page.status, 200); assert.ok(text.includes(`og:image" content="${AT}${id}.jpg"`)); assert.ok(text.includes('我贏了電腦（地獄）'));
+  assert.equal(page.status, 200); assert.ok(text.includes(`og:image" content="${AT}${id}.jpg"`)); assert.ok(text.includes('換你來查｜怪談檔案調查')); assert.ok(text.includes('我贏了電腦（地獄）'));
   assert.ok(text.includes(`${GAME}/s/win-hell#`)); assert.ok(!text.includes(key));
   const img = await s.go(id + '.jpg'); assert.equal(img.headers.get('content-type'), 'image/jpeg'); assert.deepEqual(Buffer.from(await img.arrayBuffer()), jpg);
 });
@@ -36,7 +36,6 @@ test('縮圖服務：只有拿到鑰匙的人能刪；沒有的網址帶回遊�
   for (const p of [id, '', 'x/y', '../etc']) { const r = await s.go(p); assert.equal(r.status, 302, p); assert.equal(r.headers.get('location'), GAME + '/'); }
   assert.equal((await s.go(id + '.jpg')).status, 404); assert.equal((await s.go('', { method: 'PUT' })).status, 405);
 });
-test('縮圖服務：標題跟遊戲的文字一致，兩種語言都有底圖', () => {
+test('縮圖服務：標題跟遊戲的文字一致', () => {
   assert.equal(fs.readFileSync(path.join(root, 'share/titles.json'), 'utf8'), require('../tools/build-results.js').titles());
-  for (const t of require('../text.js').TAGS) assert.ok(fs.existsSync(path.join(root, `img/link-${t}.jpg`)), t);
 });

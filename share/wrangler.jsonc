@@ -8,6 +8,6 @@
   "routes": [{ "pattern": "share.kaidan-files.com", "custom_domain": true }],
   "kv_namespaces": [{ "binding": "POSTERS", "id": "b111a843202047a9b1638eea23e25511" }],
   // 同一個來源一分鐘最多存 6 張
-  "ratelimits": [{ "name": "LIMIT", "namespace_id": "1001", "simple": { "limit": 6, "period": 60 } }],
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }],
   "observability": { "enabled": false }
 }

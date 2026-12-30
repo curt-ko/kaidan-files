@@ -126,7 +126,7 @@ function home(code = '') {
   on('#create', () => enter({ role: 'host', code: Net.newCode(), id: Net.newId(), name: name(), rounds: +$('[name=r]:checked').value }));
   on('#seek', () => findMatch(+$('[name=r]:checked').value, name()));
   on('#past', () => openRecords());
-  on('#spread', () => tell(W.tellGame));
+  on('#spread', () => tell());
   on('#joinlink', () => joinRoom(code, name()));
   on('#nolink', () => { history.replaceState(null, '', location.pathname + location.search); home(); });
   on('#resume', () => { old.name = name(); enter(old); });
@@ -600,62 +600,89 @@ const SPOTS = [
   ['Threads', 'BrandThreads', (t, u) => `https://www.threads.com/intent/post?text=${t}&url=${u}`],
   ['LINE', 'BrandLine', (t, u) => `https://social-plugins.line.me/lineit/share?url=${u}&text=${t}`],
   ['Facebook', 'BrandFacebook', (t, u) => `https://www.facebook.com/sharer/sharer.php?u=${u}`],
+  ['WhatsApp', 'BrandWhatsapp', (t, u) => `https://wa.me/?text=${t}%0A${u}`],
   ['X', 'BrandX', (t, u) => `https://x.com/intent/post?text=${t}&url=${u}`],
+  ['Telegram', 'BrandTelegram', (t, u) => `https://t.me/share/url?url=${u}&text=${t}`],
 ];
+const TONES = [null, 0, 2, 3, 4]; // 底色：夜色，或某個地點的顏色（醫院太淺，不用）
+const look = { kind: 0, tone: 0 }; // 上次選的樣式，下一場沿用
 function boast() {
   const [me, op] = view.totals.map(E.sum), w = W.tellWho, a = signed(me), b = signed(op);
   const end = me === op ? 2 : me > op ? 0 : 1, who = S.role === 'solo' ? ['easy', 'normal', 'hard', 'hell'][S.level] : S.random ? 'random' : 'friend';
   const foe = S.role === 'solo' ? w.bot(W.levels[S.level].name) : who === 'friend' && plain(S.opp) || w[who], line = W.tellEnd(end, foe);
-  tell(W.tellDone(line, a, b), [line, `${a} : ${b}`], `${HOME}s/${['win', 'lose', 'tie'][end]}-${who}${Lang.tag === 'en' ? '-en' : ''}`,
-    { exp: view.exp, names: [W.tellMe, foe], round: view.rounds > 1 ? W.round(view.round, view.rounds).replace(/<[^>]+>/g, '') : '' });
+  const own = who === 'hell' ? [W.tellHell[end]] : who === 'friend' ? [W.tellFriend(foe[0].toUpperCase() + foe.slice(1))[end]] : [];
+  tell({ hooks: [...own, ...W.tellHooks[end]], post: hook => W.tellDone(hook, line, a, b), lines: [line, `${a} : ${b}`], link: `${HOME}s/${['win', 'lose', 'tie'][end]}-${who}${Lang.tag === 'en' ? '-en' : ''}`,
+    board: { exp: view.exp, names: [W.tellMe, foe], round: view.rounds > 1 ? W.round(view.round, view.rounds).replace(/<[^>]+>/g, '') : '' } });
 }
-// board 是這一局的牌桌，畫進分享圖（poster.js）；從首頁分享時沒有
-function tell(text, lines = W.storyGame, link = HOME, board = null) {
-  const el = $('#tell'), t = encodeURIComponent(text), phone = matchMedia('(pointer:coarse)').matches;
-  el.innerHTML = `<h2 id="tell-h" tabindex="-1" autofocus>${W.tellHead}</h2><p>${esc(text)}</p>
-    <div class="spots"><button id="igstory" disabled><i>${Icons.BrandInstagram}</i>${W.tellStory}</button>${SPOTS.map(([n, icon, f]) => `<a href="${f(t, encodeURIComponent(link))}" target="_blank" rel="noopener noreferrer"><i>${Icons[icon]}</i>${n}</a>`).join('')}</div>
-    <p class="said" role="status" hidden></p>
-    <div class="row"><button id="tellcopy">${Icons.Copy}${W.tellCopy}</button>${phone && navigator.share ? `<button id="tellmore">${Icons.Share}${W.tellMore}</button>` : ''}${board ? `<button id="tellcard" class="icon" disabled aria-label="${W.tellCard}" title="${W.tellCard}">${Icons.Download}</button>` : ''}</div>
-    <p class="note" hidden></p>
-    <form method="dialog"><button class="main">${W.close}</button></form>`;
-  const say = m => { const p = el.querySelector('.said'); p.textContent = m; p.hidden = false; };
+// board 是這一局的牌桌，畫進分享圖（poster.js），可以選樣式和底色；從首頁分享時沒有
+function tell({ hooks = [''], post = () => W.tellPost, lines = W.storyGame, link = HOME, board = null } = {}) {
+  const el = $('#tell'), phone = matchMedia('(pointer:coarse)').matches, base = link; let at = 0, files, own = null, turn = 0;
+  const spot = (id, icon, name) => `<button id="${id}"><i>${Icons[icon]}</i><span>${name}</span></button>`;
+  el.className = board ? '' : 'plain';
+  el.innerHTML = `<header><h2 id="tell-h" tabindex="-1" autofocus>${board ? W.tellResult : W.tell}</h2><form method="dialog"><button class="shut" aria-label="${W.close}" title="${W.close}">${Icons.X}</button></form></header>
+    <div class="shot"><img alt=""${board ? '' : ' src="img/share.jpg?v=2"'}></div>
+    <div class="picks">${board ? `<div class="looks"><div class="kinds" role="group" aria-label="${W.tellKind}">${W.tellKinds.map((n, i) => `<button data-kind="${i}">${n}</button>`).join('')}</div>
+      <div class="tones" role="group" aria-label="${W.tellTone}">${TONES.map((c, i) => `<button data-tone="${i}" ${c === null ? '' : `class="k${c}" `}aria-label="${W.tellTones[i]}" title="${W.tellTones[i]}"><i></i></button>`).join('')}</div></div>
+    <div class="hook"><small>${W.tellSays}</small><p></p><button id="tellnext" aria-label="${W.tellNext}" title="${W.tellNext}">${Icons.Refresh}</button></div>` : ''}
+    <div class="spots">${spot('tellcopy', 'Copy', W.tellCopy)}${spot('igstory', 'BrandInstagram', W.tellStory)}${SPOTS.map(([n, icon]) => `<a target="_blank" rel="noopener noreferrer"><i>${Icons[icon]}</i><span>${n}</span></a>`).join('')}${spot('tellcard', 'Download', W.tellCard)}${phone && navigator.share ? spot('tellmore', 'MoreHorizontal', W.tellMore) : `<a id="tellmail"><i>${Icons.Mail}</i><span>${W.tellMail}</span></a>`}</div>
+    <p class="said" role="status"></p></div>`;
+  const pic = el.querySelector('.shot img'), said = el.querySelector('.said'), ig = $('#igstory'), card = $('#tellcard'), links = [...el.querySelectorAll('.spots a')];
+  const say = (m, strong = true) => { said.textContent = m; said.classList.toggle('on', strong); };
+  const use = () => { if (own) own.used = true; };
+  const show = src => { if (pic.src.startsWith('blob:')) URL.revokeObjectURL(pic.src); pic.src = src; };
+  const text = () => post(hooks[at]);
+  // 貼文和連結寫進每個按鈕，按鈕的選取狀態也一起更新
+  const fill = () => {
+    const t = encodeURIComponent(text()), u = encodeURIComponent(link);
+    links.forEach((a, i) => { a.href = SPOTS[i] ? SPOTS[i][2](t, u) : `mailto:?subject=${encodeURIComponent(W.title)}&body=${t}%0A%0A${u}`; });
+    if (!board) return;
+    el.querySelector('.hook p').textContent = hooks[at];
+    for (const k of ['kind', 'tone']) for (const b of el.querySelectorAll(`[data-${k}]`)) b.setAttribute('aria-pressed', +b.dataset[k] === look[k]);
+  };
+  const hold = on => { for (const b of [...links, $('#tellcopy'), $('#tellmore'), ig].filter(Boolean)) b.classList.toggle('wait', on); };
+  // 圖要先做好：系統分享選單只能在按下去的當下打開，等圖做完才開會被擋
+  const make = async () => {
+    const n = ++turn, now = () => n === turn && el.open; files = null; ig.disabled = card.disabled = true;
+    const style = { score: look.kind === 1, tone: TONES[look.tone], hook: hooks[at] };
+    const got = await poster(lines, board, style, file => { if (now()) show(URL.createObjectURL(file)); }).catch(() => null);
+    if (n !== turn) return;
+    files = got; ig.disabled = card.disabled = false;
+    if (!board) return;
+    // 戰績連結換成這張圖專屬的網址，縮圖才會一樣。等一下下，還沒換好先不能按；換不了就用原本的。連續換樣式時只存最後一張
+    if (got) await new Promise(ok => setTimeout(ok, own ? 500 : 0));
+    if (!now()) return;
+    const kept = got && await publish(got[2], base.split('/').pop(), JSON.stringify([lines, board, style.score, style.tone, style.score && style.hook]));
+    if (!now()) { if (kept && kept !== own && !kept.used) kept.drop(); return; }
+    if (kept) { if (own && own !== kept && !own.used) own.drop(); own = kept; link = kept.link; fill(); if (!said.classList.contains('on')) say(W.tellNote, false); }
+    hold(false);
+  };
+  const again = () => { fill(); hold(true); make(); };
+  el.onclose = () => { turn++; if (own && !own.used) own.drop(); if (pic.src.startsWith('blob:')) URL.revokeObjectURL(pic.src); };
+  for (const b of el.querySelectorAll('[data-kind],[data-tone]')) b.onclick = () => { const k = b.dataset.kind ? 'kind' : 'tone'; if (look[k] === +b.dataset[k]) return; look[k] = +b.dataset[k]; again(); };
+  if (board) $('#tellnext').onclick = () => { at = (at + 1) % hooks.length; if (look.kind === 1) again(); else fill(); };
+  links.forEach(a => { a.onclick = use; });
   const copy = () => { use(); return navigator.clipboard.writeText(link); };
   $('#tellcopy').onclick = async () => {
-    const b = $('#tellcopy'), was = b.innerHTML;
-    try { await copy(); b.innerHTML = W.recCopied; } catch { b.innerHTML = W.recCopyFailed; }
-    setTimeout(() => { b.innerHTML = was; }, 1800);
+    const b = $('#tellcopy span');
+    try { await copy(); b.textContent = W.recCopied; } catch { b.textContent = W.recCopyFailed; }
+    setTimeout(() => { b.textContent = W.tellCopy; }, 1800);
   };
-  if ($('#tellmore')) $('#tellmore').onclick = () => { use(); navigator.share({ title: W.title, text, url: link }).catch(() => {}); };
-  // 圖要先做好：系統分享選單只能在按下去的當下打開，等圖做完才開會被擋
-  const ig = $('#igstory'), card = $('#tellcard'), spots = [...el.querySelectorAll('.spots a')]; let files, own = null;
-  const ready = on => { for (const b of [ig, card]) if (b) b.disabled = !on; };
-  const use = () => { if (own) own.used = true; };
-  spots.forEach(a => { a.onclick = use; });
-  const make = () => poster(lines, board).then(f => { files = f; }, () => { files = null; }).then(() => ready(true));
-  // 戰績連結換成這一場專屬的網址，縮圖才會是這場的牌局。等一下下，還沒換好先不能按；換不了就用原本的
-  if (board) {
-    const waits = [...spots, $('#tellcopy'), $('#tellmore'), ig].filter(Boolean), hold = on => waits.forEach(b => b.classList.toggle('wait', on)), now = {}; hold(true); el.now = now;
-    make().then(() => files && publish(files[2], link.split('/').pop(), JSON.stringify([lines, board]))).then(got => {
-      if (el.now !== now || !el.open) { if (got && !got.used) got.drop(); return; }
-      if (got) { own = got; link = got.link; spots.forEach((a, i) => { a.href = SPOTS[i][2](t, encodeURIComponent(link)); }); const p = el.querySelector('.note'); p.textContent = W.tellNote; p.hidden = false; }
-      hold(false);
-    });
-    el.onclose = () => { if (own && !own.used) own.drop(); };
-  } else { el.now = el.onclose = null; make(); }
+  if ($('#tellmore')) $('#tellmore').onclick = () => { use(); navigator.share({ title: W.title, text: text(), url: link }).catch(() => {}); };
   // 限動要從手機的系統分享選單送進 IG；下載圖片在 iPhone 也走同一個選單（裡面有「儲存影像」），其他直接下載。
-  // App 內建的瀏覽器兩種都不行，改成長按圖片儲存
+  // App 內建的瀏覽器兩種都不行，改成長按上面的圖片儲存
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const give = (n, menu, saved, after) => {
-    if (!files) { say(W.storyFailed); ready(false); return make(); }
+    if (!files) { say(W.storyFailed); return board ? again() : make(); }
     const file = files[n], can = phone && navigator.canShare?.({ files: [file] });
     if (can && menu) { after?.(); return navigator.share({ files: [file] }).catch(() => {}); }
     const src = URL.createObjectURL(file);
-    if (phone && !can) { say(W.storyHold); const i = el.querySelector('.still') || new Image(); i.className = 'still'; i.src = src; i.alt = ''; el.querySelector('.said').after(i); return; }
+    if (phone && !can) { say(W.storyHold); show(src); return; }
     const a = document.createElement('a'); a.href = src; a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(src), 9000); say(saved);
   };
   ig.onclick = () => give(0, true, W.storySaved, () => copy().then(() => say(W.storyLink), () => {}));
-  if (card) card.onclick = () => give(1, ios, W.cardSaved);
+  card.onclick = () => give(board ? 1 : 0, ios, W.cardSaved);
   if (!el.open) el.showModal();
+  fill(); if (board) hold(true); make();
 }
 
 const sortHand = h => h.slice().sort((a, b) => a - b);
