@@ -8,6 +8,7 @@ const PAGES = [{
   tag: 'zh-Hant', at: 'guide/', shot: 'img/table.jpg', og: 'img/share.jpg?v=2', locale: 'zh_TW',
   title: '雙人線上卡牌對戰桌遊，免費免下載｜怪談檔案調查',
   about: '免費的雙人線上卡牌遊戲，打開瀏覽器就能玩，不用下載或註冊。適合情侶、朋友、遠距離對戰，也能跟電腦玩。玩法參考《失落的城市》（Lost Cities），附規則、計分與常見問題。',
+  card: '兩個人玩的怪談紙牌，點開就能玩。', // 分享卡片上的字
   h1: '兩個人玩的線上卡牌桌遊', play: '開始玩', learn: '新手教學', other: ['English', 'en/'], home: '怪談檔案調查',
   lead: '《怪談檔案調查》是免費的雙人線上卡牌對戰遊戲，打開瀏覽器就能玩，不用下載，也不用註冊。兩名調查員追查五個怪談地點，輪流出牌、抽牌，總分高的贏。',
   facts: [['人數', '2 人，一個人可以跟電腦玩'], ['價格', '免費'], ['裝置', '手機、平板、電腦的瀏覽器'], ['對手', '朋友、線上隨機配對、四種強度的電腦'], ['語言', '中文、英文'], ['類型', '卡牌對戰、線上桌遊、怪談題材']],
@@ -35,6 +36,7 @@ const PAGES = [{
   tag: 'en', at: 'en/', shot: 'img/table-en.jpg', og: 'img/share.jpg?v=2', locale: 'en_US',
   title: 'Kaidan Files | Free two-player online card game',
   about: 'A free two-player card game in your browser. No download, no sign-up. Play a partner or friend online, a random opponent, or the computer. Inspired by Lost Cities. Rules and scoring inside.',
+  card: 'A ghost story card game for two. Opens in your browser.',
   h1: 'A two-player card game you can play online', play: 'Play now', learn: 'Tutorial', other: ['中文', 'guide/'], home: 'Kaidan Files',
   lead: 'Kaidan Files is a free two-player card game that runs in your browser, with no download and no sign-up. Two investigators look into five haunted places, taking turns to play and draw cards. The higher total wins.',
   facts: [['Players', '2, or 1 against the computer'], ['Price', 'Free'], ['Devices', 'Any phone, tablet or computer browser'], ['Opponents', 'A friend, a random match, or four computer levels'], ['Languages', 'English, Chinese'], ['Type', 'Head-to-head card game, online board game, ghost stories']],
@@ -85,8 +87,8 @@ ${links}
 <meta property="og:site_name" content="${p.home}">
 <meta property="og:locale" content="${p.locale}">
 <meta property="og:url" content="${SITE + p.at}">
-<meta property="og:title" content="${p.title}">
-<meta property="og:description" content="${p.about}">
+<meta property="og:title" content="${p.home}">
+<meta property="og:description" content="${p.card}">
 <meta property="og:image" content="${SITE + p.og}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">

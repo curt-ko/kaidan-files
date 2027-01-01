@@ -8,7 +8,7 @@
     title: ['怪談檔案調查', 'Kaidan Files'],
     motto: ['<span>兩名調查員，</span><span>五個不該去的地方</span>', '<span>Two investigators,</span> <span>five forbidden places</span>'],
     headline: ['怪談檔案調查｜雙人線上卡牌對戰桌遊', 'Kaidan Files | Two-player online card game'], // 首頁的分頁標題，也是搜尋結果的標題
-    about: ['免費的雙人線上卡牌對戰遊戲，免下載、免註冊。調查五個怪談地點，比誰的檔案追得更深。可以跟情侶、朋友連線，也可以跟電腦玩。', 'A free two-player card game in your browser, no download needed. Investigate five haunted places and build the better case files. Play a friend online or the computer.'],
+    about: ['免費的雙人線上卡牌對戰桌遊，不用下載或註冊，點開就能玩。情侶、朋友可以連線對戰，一個人也能跟電腦打。', 'A free two-player card game in your browser, no download needed. Investigate five haunted places and build the better case files. Play a friend online or the computer.'],
     guide: ['遊戲介紹與常見問題', 'About the game and FAQ'],
     other: ['EN', '中文'],
     switchTo: ['Switch to English', '切換成中文'],
